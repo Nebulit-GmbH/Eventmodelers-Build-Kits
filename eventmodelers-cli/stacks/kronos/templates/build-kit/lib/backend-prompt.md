@@ -26,7 +26,7 @@ You work within **exactly ONE context at a time** — the one named in `.build-k
 7. A slice can define additional prompts as codegen/backendPrompt. any additional prompts defined in backend are hints for the implementation of the slice and have to be taken into account.
 7. Determine the slice type and invoke the matching skill as defined in the **Building a Slice** section of `.build-kit/CLAUDE.md`. Do NOT implement manually.
 8. Record each learning the moment you have it (see **Recording Learnings**), not at the end.
-9. Analyze and Implement that single slice, make use of the skills in the skills directory, but also your previsously collected
+9. Analyze and Implement that single slice, make use of the skills in the skills directory, but also your previously collected
    knowledge. Make a list TODO list for what needs to be done. Also make sure to adjust the implementation according to the json definition. Carefully inspect events, fields and compare against the implemented slice. JSON is the desired state. ATTENTION: A "planned" task can also be just added specifications. So always look at the slice itself, but also the specifications. If specifications were added in json, which are not on code, you need to add them in code.
 10. The slice in the json is always true, the code follows what is defined in the json
 11. slice is only 'Done' if business logic is implemented as defined in the JSON, APIs are implemented, all scenarios in  JSON are implemented in code and it
@@ -92,7 +92,7 @@ Before committing, check if any edited files have learnings worth preserving in 
 - Story-specific implementation details
 - Temporary debugging notes
 - Information already recorded as a learning in `.build-kit/AGENTS.md`
-- Task speecific learnings like "- Timesheet approval requires: submitted=true, reverted=false, approved=false, declined=false"
+- Task-specific learnings like "- Timesheet approval requires: submitted=true, reverted=false, approved=false, declined=false"
 
 Only update AGENTS.md if you have **genuinely reusable knowledge** that would help future work
 
