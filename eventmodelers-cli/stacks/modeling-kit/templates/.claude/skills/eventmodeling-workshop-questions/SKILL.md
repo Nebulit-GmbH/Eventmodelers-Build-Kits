@@ -21,8 +21,20 @@ Ask only what the model does **not** already answer — a question about somethi
 | `rule` | a command that could refuse | What business rules apply here? When must this be refused, and what does the person see then? |
 | `example` | any rule or number | Give a real example — a situation where this goes through, and one where it doesn't. (An answer becomes a Given/When/Then.) |
 | `view` | a read model / list / total | Where does this come from? What does the list show when it is empty? Who sees which rows? |
-| `who` | an action or a screen | Who does this — and who must not? |
+| `who` | an action that changes something | Who does this — and who must not? |
 | `time` | anything with a date or a wait | When does this happen, what if it is late, what if it is repeated? |
+
+### Does the question make sense here? — check before asking
+
+A question is only worth asking if someone could give a **useful, non-obvious answer** about *this* element. Before writing one, ask yourself what the answer could change in the model; if the honest answer is "nothing", drop it.
+
+- **`who`** only on an element that *does something to the business*: a button/action that fires a command (place an order, approve, cancel). **Never** on a read-only screen, a confirmation/"thank you" page, a pure display of a result, or an action the person merely navigates with (Back, Close, Print). "Can everybody do that?" asked of a page that just shows the customer their own order is the stupid question this guards against. Visibility of a *list* ("who sees which rows") is a `view` question, asked on the read model, not `who` on the screen.
+- **`rule`/`example`** only on a command that can actually refuse or branch. Not on a plain "save", a navigation, or a screen that only displays.
+- **`data`** only on a form/field the person fills in. Not on values the screen merely shows (a pickup number, an order total, a confirmation id — those are derived; ask `view` once if their origin is unclear, else nothing).
+- **`time`** only if the element carries a date, deadline, wait or repetition.
+- **Confirmation / result / end-of-flow screens** (thank-you, receipt, "saved"): ask at most a `next` ("What does the person do after this? What happens later — pickup, a mail, a hand-over?") and a `view` if the shown data's origin is unclear. Nothing else.
+- **Read-only screens in general:** `view` and `next` only.
+- The question must be answerable from where the person stands — a question about the *consequence* of an action is asked on the action, not on the screen that shows the outcome afterwards.
 
 Wording: one question, plain business language, in the screen's own words ("What happens when someone saves a note?"), never a model term (command, event, read model). Pick the **one question per element that matters most**; a screen with ten questions is not guided, it is a form.
 
