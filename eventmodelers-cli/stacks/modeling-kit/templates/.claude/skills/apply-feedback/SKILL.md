@@ -45,6 +45,14 @@ Before changing a screen, read its `data.screenBubbles.items[]` (full `get_node`
 
 Several comments on one element: do them together. Opposite comments: don't pick a winner — ask (Step 3b). Make the clear ones now. Mark every slice you touched `sliceStatus: Planned` (`update-slice-status`) unless it was already further along — the prototype rebuild picks up what changed.
 
+### Guided-modeling answers that change a screen update the screen — and show it
+
+**Only for answers to the prototype's guided questions** (comments starting `Question (<category>): … Answer: …`). Ordinary free comments keep the flow above and below unchanged. For such an answer, **any** result visible on a screen — a `data` answer (a field the person enters or sees), a `next` answer (the page that follows, a button or link leading there, what the person is told), a `view` answer (a list, a total, an empty state), a `rule` answer (the message shown on refusal) — must leave the screen itself changed, never just the command, event or read model behind it. A field added to a read model but missing from the screen, or a new following screen nobody can reach, is an unapplied answer.
+
+- Update the HTML_SCREEN / sketch of **every** screen the answer touches (the one commented on, and the new or following one), keeping the markup and fields consistent with the model (`eventmodeling-information-completeness`). Use `html-screen` (default) or `storyboard-screen` for sketches; for a new screen, create it in its new slice.
+- Re-read the screen after the write and check the change is really in it before you report.
+- **Show it in the reply**, not just describe it: for every changed or new screen, include the new screen as a `walkthrough` step with `status` `changed` / `new` and `html` set to the screen as it now is (`learn-eventmodelers-api` § 16) — so the person sees the result without opening the board. This holds also when everything was applied and nothing is open: the "no walkthrough" shortcut below applies only when no screen changed.
+
 ### Feedback never bends the modeling rules
 
 Applying feedback is event modeling like any other: `eventmodeling-core-rules`, `eventmodeling-orchestrating-event-modeling` (*Timeline Alignment Rules*), `eventmodeling-identifying-inputs`, `-identifying-outputs` and `eventmodeling-information-completeness` hold for every change, however small the comment sounds. A reviewer plays a prototype and describes what they want as one flow ("Place Order should first ask for the customer, then take me to an Add Items page showing the total") — **the model still stays one thing per screen, one screen per slice.**
@@ -85,7 +93,7 @@ A comment that is clear but that you disagree with is not unclear — apply it, 
 
 ## Step 4 — Report: a short reply, and a walkthrough only for what is still open
 
-**Everything applied, nothing open →** one short chat message, **no walkthrough**: what was changed, one line per comment with `ref:<slice id>` links ("Heading → 'Foo List' (Create Todo List)"), and "Rebuild the prototype with `/prototype <context>` to try it."
+**Everything applied, nothing open →** one short chat message — **no walkthrough unless a guided-question answer changed a screen**; if one did, add a walkthrough of the applied (already made) changes showing each new screen's `html` (see *Guided-modeling answers that change a screen*). The message says what was changed, one line per comment with `ref:<slice id>` links ("Heading → 'Foo List' (Create Todo List)"), and "Rebuild the prototype with `/prototype <context>` to try it."
 
 **Something still open →** the short message above for what *was* applied, plus **one `walkthrough` snippet in impact mode** (see the `walkthrough` skill, `learn-eventmodelers-api` § 16 (`references/s16-chat-snippets.md`)) for the open items only — the proposed changes, **not yet made**: one step per slice they would touch, `status` `changed` or `new`; `description` the comment quoted short and the proposal, `changes` before → after, `html` the proposed new screen where it is a screen. The questions of Step 3b go with it (poll / a2ui); the person's answer is what makes you apply them — exactly as the walkthrough showed. Then end the turn.
 
