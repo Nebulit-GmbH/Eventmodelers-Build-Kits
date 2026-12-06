@@ -139,20 +139,7 @@ mkdir -p ".build-kit/.slices/<contextSlug>/<sliceFolder>"
 
 **`.build-kit/.slices/<contextSlug>/<sliceFolder>/slice.json`** — the full slice object with the `index` field removed.
 
-**`.build-kit/.slices/<contextSlug>/chapters.json`** — the `chapters` array of the same `get_slice_data` response, written once per context next to `index.json` (not into each `slice.json`):
-
-```json
-{
-  "chapters": [
-    {
-      "id": "…", "title": "Teams", "description": "markdown info of the chapter", "ticketNumber": "PROJ-1",
-      "lanes": [ { "id": "…", "label": "Team", "type": "swimlane", "description": "markdown info of the lane" } ]
-    }
-  ]
-}
-```
-
-A slice points to its entry with `chapterId`. `description` and `ticketNumber` are left out when empty. The response carries every chapter of the context (or just the requested slice's chapter when `sliceId` is given). Merge by `id` into an existing file: replace the entries the response carries, keep the others. The build skills read the chapter and lane `description` here — it is the shared background (rules, aggregate notes) for every slice of the chapter.
+**`chapters.json` is not written here.** The chapter and lane descriptions (`description`, `ticketNumber`, `lanes`) come only from the initial slice-list call the run loop makes (`GET …/slicedata/slices`), which writes `.build-kit/.slices/<contextSlug>/chapters.json` next to `index.json`. `get_slice_data` / `slicedata?…` carries no chapter info, so this skill neither fetches nor writes the file — leave an existing one untouched. A slice points to its entry with `chapterId`; the build skills read the chapter and lane `description` there as the shared background for every slice of the chapter.
 
 ### Maintain `.build-kit/.slices/<contextSlug>/index.json`
 
