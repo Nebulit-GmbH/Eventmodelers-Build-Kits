@@ -181,6 +181,20 @@ export async function runFetch({ cwd, kitDir, cfg, opts = {} }) {
     writeFileSync(join(baseFolder, 'config.json'), JSON.stringify(payload, null, 2));
   }
 
+  // Chapter info (description, lane descriptions) shared by every slice of a chapter: written once per
+  // context as .slices/<context>/chapters.json, merged by id so fetching one slice keeps the other chapters.
+  if (allSlices.length && Array.isArray(payload.chapters) && payload.chapters.length) {
+    const chaptersFile = join(SLICES_DIR, slugify(displayContext || 'default') || 'default', 'chapters.json');
+    const existing = readJsonSafe(chaptersFile);
+    const chapters = Array.isArray(existing.chapters) ? existing.chapters : [];
+    for (const chapter of payload.chapters) {
+      const at = chapters.findIndex((it) => it.id === chapter.id);
+      if (at === -1) chapters.push(chapter);
+      else chapters[at] = chapter;
+    }
+    writeFileSync(chaptersFile, JSON.stringify({ chapters }, null, 2));
+  }
+
   if (!allSlices.length) {
     console.log(`ℹ️  No slices found in context "${displayContext}".`);
     return;
