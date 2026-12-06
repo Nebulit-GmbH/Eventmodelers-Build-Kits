@@ -191,6 +191,7 @@ npx @eventmodelers/cli init --stack <name>          # scaffold a stack + install
 npx @eventmodelers/cli init --stack <name> --demo   # same, plus a ready-made demo model in the kit's .slices/ to build against
 npx @eventmodelers/cli scaffold <dir> --type supabase  # app skeleton from the board (sign-in, navigation, a page per screen, 501 for unbuilt slices) + both kits installed, ready for `run`
 npx @eventmodelers/cli re-init                      # refresh an already-installed kit's scripts/skills only — never touches the root scaffold
+npx @eventmodelers/cli re-init --skills              # a plain re-init plus the skills (shared + the installed stack's) — a plain re-init leaves skills alone
 npx @eventmodelers/cli run                          # start the agent loop (ralph-claude.js) from the installed kit dir
 npx @eventmodelers/cli run --all                      # every build kit in the project at once (this directory and up to two levels below, e.g. a scaffolded app's root and web/), prefixed output, Ctrl+c stops all; other flags (--agent, --handover, …) go to each
 npx @eventmodelers/cli run --all --modeling           # the same, plus a modeling agent running alongside the build kits
@@ -223,7 +224,10 @@ npx @eventmodelers/cli learnings                    # print what the build agent
 npx @eventmodelers/cli stacks                       # list available stacks
 npx @eventmodelers/cli status                       # check what's installed
 npx @eventmodelers/cli config                       # print the fully resolved config (file + env), token masked
-npx @eventmodelers/cli config --agent-tracing on|off  # whether the build agent sends slice cost data to the platform (`agentTracing` in .eventmodelers/config.json)
+npx @eventmodelers/cli config --learnings on|off       # share the learnings the agent records with the platform (`shareLearnings`; off by default, asked once while unset, then changed only by hand). At `run` start it stops and asks if the platform has newer ones.
+npx @eventmodelers/cli apply-learnings                # apply the platform's learnings to the local AGENTS.md
+npx @eventmodelers/cli share-learnings               # send the learnings recorded locally to the platform, once (works with sharing off; skips ones that came from the platform)
+npx @eventmodelers/cli config --agent-tracing on|off  # whether the build agent sends slice cost data to the platform (`agentTracing` in .eventmodelers/config.json; on by default)
 ```
 
 `run` is a thin dispatcher — it just finds the installed kit dir (whatever it's named for the stack) and execs the runner file already sitting in it. The agent loop's actual logic stays in the scaffolded `<kit-dir>/`, not in this package, since you (and the agent itself, via `AGENT.md`) may customize those files per project.

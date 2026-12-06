@@ -94,10 +94,14 @@ export function locationOf(kitDir, cwd = process.cwd()) {
   return { kitDir: tidy(kitDir), cwd: tidy(cwd) };
 }
 
-export function appendEvent(kitDir, event, meta) {
+// `id` is optional and only for an event that must keep an identity from elsewhere (a learning applied from the platform
+// keeps the platform's id). It must look like the ids the log reads (a UUID), and it never replaces an existing event.
+export function appendEvent(kitDir, event, meta, { id: given } = {}) {
   const dir = join(kitDir, EVENTS_DIR);
   mkdirSync(dir, { recursive: true });
-  const id = randomUUID();
+  if (given !== undefined && !ID.test(given)) throw new Error(`"${given}" cannot be an event id`);
+  if (given !== undefined && existsSync(join(dir, `${given}.json`))) throw new Error(`an event with id "${given}" exists already`);
+  const id = given ?? randomUUID();
   const tmp = join(dir, `${id}.tmp`);
   // The caller's metadata is the only metadata: one carried in the event itself is dropped.
   const { tags, meta: _ignored, ...rest } = event;

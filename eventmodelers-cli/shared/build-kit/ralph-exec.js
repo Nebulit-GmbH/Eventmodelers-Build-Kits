@@ -56,7 +56,7 @@ const childEnv = {
 // What each slice build turn cost — see lib/tracing.js. Same opt-in as ralph-claude.js, but a
 // harness only reports usage in its JSON output mode (`codex exec --json`, `opencode run --format
 // json`, `gemini --output-format stream-json`), so without that flag a turn has nothing to record.
-const tracingOn = !localOnly && cfg.agentTracing === true;
+const tracingOn = !localOnly && cfg.agentTracing !== false;
 if (!tracingOn && !localOnly) console.log('[ralph-exec] agent tracing off — no slice cost data is sent (turn on: eventmodelers config --agent-tracing on)');
 const tracer = createSliceTracer({
   baseUrl: cfg.baseUrl,

@@ -22,7 +22,7 @@ Object.assign(cfg, resolveAgentIdentity(kitDir, 'BUILD', cfg));
 
 // What each slice build turn cost — see lib/tracing.js. Off unless the project opted in
 // (`agentTracing: true`, see `eventmodelers config`); nothing is ever sent with --local.
-const tracingOn = !localOnly && cfg.agentTracing === true;
+const tracingOn = !localOnly && cfg.agentTracing !== false;
 if (!tracingOn && !localOnly) console.log('[ralph] agent tracing off — no slice cost data is sent (turn on: eventmodelers config --agent-tracing on)');
 const tracer = createSliceTracer({
   baseUrl: cfg.baseUrl,
