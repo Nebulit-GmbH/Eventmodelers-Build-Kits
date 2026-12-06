@@ -372,13 +372,32 @@ async function fetchFullSlice(cfg, kitDir, sliceId, retried = false) {
     if (!entry) return;
     const query = new URLSearchParams({ contextName: entry.contextName, sliceId });
     const url = `${cfg.baseUrl}/api/org/${cfg.organizationId}/boards/${cfg.boardId}/slicedata?${query}`;
-    const { slices } = await fetchJSON(url, { headers: { 'x-token': cfg.token, ...agentHeaders(cfg) } });
+    const { slices, chapters } = await fetchJSON(url, { headers: { 'x-token': cfg.token, ...agentHeaders(cfg) } });
     const full = slices?.find((sl) => sl.id === sliceId);
     if (!full) return;
     const sliceJsonPath = join(slicesDir, entry.contextSlug, entry.folder, 'slice.json');
     const existing = existsSync(sliceJsonPath) ? JSON.parse(readFileSync(sliceJsonPath, 'utf-8')) : {};
     mkdirSync(dirname(sliceJsonPath), { recursive: true });
     writeFileSync(sliceJsonPath, JSON.stringify({ ...existing, ...full }, null, 2), 'utf-8');
+    // Chapter info (description, lane descriptions) the slices point to by `chapterId`: kept once per
+    // context in .slices/<context>/chapters.json (same file `eventmodelers fetch` writes), merged by id and
+    // pruned to the chapters a slice of THIS context still references — never another context's.
+    if (Array.isArray(chapters) && chapters.length) {
+      const ctxDir = join(slicesDir, entry.contextSlug);
+      const chaptersFile = join(ctxDir, 'chapters.json');
+      let known = [];
+      try { known = JSON.parse(readFileSync(chaptersFile, 'utf-8')).chapters ?? []; } catch { /* first write */ }
+      for (const chapter of chapters) {
+        const at = known.findIndex((it) => it.id === chapter.id);
+        if (at === -1) known.push(chapter); else known[at] = chapter;
+      }
+      const used = new Set();
+      for (const d of readdirSync(ctxDir, { withFileTypes: true })) {
+        if (!d.isDirectory()) continue;
+        try { used.add(JSON.parse(readFileSync(join(ctxDir, d.name, 'slice.json'), 'utf-8')).chapterId); } catch { /* no slice.json yet */ }
+      }
+      writeFileSync(chaptersFile, JSON.stringify({ chapters: known.filter((c) => used.has(c.id)) }, null, 2), 'utf-8');
+    }
   } catch (err) {
     // The context name we sent is stale: re-read the slice list from the board and try once more.
     if (!retried && /CONTEXT_NOT_FOUND/.test(err.message)) {
