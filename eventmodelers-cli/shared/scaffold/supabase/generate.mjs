@@ -202,7 +202,7 @@ const pkg = JSON.parse(readFileSync(pkgFile, 'utf8'));
 pkg.scripts = {
     ...pkg.scripts,
     // tsx watch restarts the API when any source file or migration changes, including new slice folders.
-    dev: "tsx watch --clear-screen=false --env-file=.env --include 'src/**/*.ts' --include 'supabase/migrations/*.sql' --exclude 'src/**/*.test.ts' server.ts",
+    dev: "tsx watch --clear-screen=false --env-file-if-exists=.env --include 'src/**/*.ts' --include 'supabase/migrations/*.sql' --exclude 'src/**/*.test.ts' server.ts",
     'create-user': 'node scripts/create-user.mjs',
     // Local run without extra tools: scripts/dev.mjs (see its header).
     up: 'node scripts/dev.mjs up',

@@ -9,7 +9,7 @@ Eventmodelers board by the agent in `.build-kit/`.
 
 ## Prerequisites
 
-- Node.js 20 or later (the dev/start scripts use `node --env-file`)
+- Node.js 20.18 or later (the dev/start scripts use `node --env-file-if-exists`, so `.env` is optional)
 - Docker and Docker Compose (for local Postgres)
 - Flyway CLI on your `PATH` (for `npm run flyway:migrate`)
 - [Claude Code](https://claude.com/claude-code) if you want to run the build agent
