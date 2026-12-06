@@ -1,0 +1,34 @@
+{
+  "name": "project",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "wrangler types worker-configuration.d.ts --env-interface CloudflareBindings --strict-vars=false && node scripts/openapi.ts",
+    "generate": "wrangler types worker-configuration.d.ts --env-interface CloudflareBindings --strict-vars=false && node scripts/openapi.ts",
+    "openapi": "node scripts/openapi.ts",
+    "dev": "node scripts/openapi.ts && wrangler dev --var ENVIRONMENT:development --test-scheduled",
+    "build:ts": "wrangler types worker-configuration.d.ts --env-interface CloudflareBindings --strict-vars=false && node scripts/openapi.ts && tsc",
+    "build": "wrangler types worker-configuration.d.ts --env-interface CloudflareBindings --strict-vars=false && node scripts/openapi.ts && tsc && wrangler deploy --dry-run --outdir dist",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
+    "deploy": "wrangler types worker-configuration.d.ts --env-interface CloudflareBindings --strict-vars=false && node scripts/openapi.ts && node scripts/deploy.ts",
+    "run:checks": "node .build-kit/lib/check-commit-scope.cjs"
+  },
+  "dependencies": {
+    "@event-driven-io/emmett": "0.43.0-beta.54",
+    "@event-driven-io/emmett-honojs": "0.43.0-beta.54",
+    "@event-driven-io/emmett-sqlite": "0.43.0-beta.54",
+    "@event-driven-io/pongo": "0.17.0-beta.60",
+    "hono": "4.13.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.1.8",
+    "@types/node": "26.5.1",
+    "@types/swagger-jsdoc": "6.0.4",
+    "swagger-jsdoc": "6.2.8",
+    "typescript": "6.0.3",
+    "vitest": "4.1.11",
+    "wrangler": "4.131.1"
+  }
+}

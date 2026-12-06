@@ -184,6 +184,13 @@ const STACKS = {
     useShared: true,
     needsBoardId: true,
   },
+  'cloudflare-d1': {
+    label: 'Cloudflare Workers + D1 (TypeScript, Emmett, Pongo, Hono)',
+    kitSubdir: 'build-kit',
+    kitDirName: '.build-kit',
+    useShared: true,
+    needsBoardId: true,
+  },
   axon: {
     label: 'Axon Framework (Java/Kotlin)',
     kitSubdir: 'build-kit',

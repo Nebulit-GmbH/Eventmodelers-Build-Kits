@@ -17,6 +17,7 @@ Running without `--stack` shows an arrow-key picker. Or go straight to a stack:
 ```bash
 npx @eventmodelers/cli init --stack node            # Node.js / TypeScript
 npx @eventmodelers/cli init --stack supabase         # Supabase
+npx @eventmodelers/cli init --stack cloudflare-d1    # Cloudflare Workers + D1 (TypeScript, Emmett, Pongo, Hono)
 npx @eventmodelers/cli init --stack axon             # Axon Framework (Java/Kotlin)
 npx @eventmodelers/cli init --stack opencqrs         # OpenCQRS (Java, EventSourcingDB)
 npx @eventmodelers/cli init --stack umadb            # UmaDB (Java)
@@ -100,7 +101,9 @@ your-project/
 └── CLAUDE.md                      ← agent instructions
 ```
 
-The six backend stacks (`node`, `supabase`, `axon`, `opencqrs`, `umadb`, `kurrent`) also scaffold a real project skeleton into your project root (`templates/root/`) — source layout, build files, migrations, etc.
+The seven backend stacks (`node`, `supabase`, `cloudflare-d1`, `axon`, `opencqrs`, `umadb`, `kurrent`) also scaffold a real project skeleton into your project root (`templates/root/`) — source layout, build files, migrations, etc.
+
+`cloudflare-d1` scaffolds a Cloudflare Worker: Emmett stores the events in D1, Pongo read models live in the same database (updated in the append's transaction, so there are no SQL migrations), and Hono routes the API. It runs locally with no Docker and no Cloudflare account — `pnpm install && pnpm dev` (npm works too) serves it on a local D1 database, and its `pnpm-workspace.yaml` only installs package versions at least 3 days old. Workers cannot discover files or keep a poller running, so each slice registers itself in `src/common/slices.ts` (and `src/common/eventStore.ts` for read models), and automation reactors are drained from their checkpoints by a Cron Trigger every minute or on demand via `POST /_system/processors`. See the scaffolded `README.md`.
 
 `classic` ships no `templates/root/` at all — it installs only `.build-kit/` and the skills into an existing codebase (see "Adding slices to an existing codebase" above).
 

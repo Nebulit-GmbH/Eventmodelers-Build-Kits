@@ -1,0 +1,21 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "project",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-09-11",
+	"workers_dev": true,
+	// One D1 database holds the event store and every read model. With no
+	// database_id, `wrangler deploy` creates the database on first deploy.
+	"d1_databases": [
+		{
+			"binding": "DB"
+		}
+	],
+	// Runs the automation processors (src/common/processors.ts) every minute.
+	"triggers": {
+		"crons": ["* * * * *"]
+	},
+	"vars": {
+		"ENVIRONMENT": "production"
+	}
+}
