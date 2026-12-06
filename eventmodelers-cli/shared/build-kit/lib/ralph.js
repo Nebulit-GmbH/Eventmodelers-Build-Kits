@@ -12,7 +12,6 @@ import { join, dirname, basename } from 'path';
 import { homedir } from 'os';
 import { execFileSync } from 'child_process';
 import { randomUUID } from 'crypto';
-import { createInterface } from 'readline';
 import { createRealtimeAdapter, keepSubscribed } from './adapters/realtime-adapter.js';
 import { backoffMs, sleep } from './backoff.js';
 import { adoptAgentEdits, applyBoardStatus, observeBoard, projectStatus, statusOf } from './slice-projection.js';
@@ -24,7 +23,7 @@ import { isTreeClean } from './slice-git.js';
 import { syncLearnings } from './slice-learnings.js';
 import { createBuildLogShare, kitTypeOf, SYNC_STATE_FILE } from './build-log-share.js';
 import { curateIfDue } from './slice-curation.js';
-import { applyPlatformLearnings, checkPlatformLearnings, declinePlatformLearnings, learningsPageUrl, learningsSharingOn } from './platform-learnings.js';
+import { checkPlatformLearnings, learningsPageUrl, learningsSharingOn } from './platform-learnings.js';
 import { queueTask, workNextTask } from './slice-tasks.js';
 import { defaultAgentName, withInstanceSuffix } from './agent-name.js';
 import { acquireAgentId } from './agent-lock.js';
@@ -907,30 +906,15 @@ function ensureLearningsGitRules(kitDir) {
   }
 }
 
-// Stops and asks (the loop must not build on learnings its operator has not seen): the platform's learnings version is
-// ahead of the one applied here. Yes applies them like local learnings; no is remembered until the version changes.
-// Nobody at the terminal to ask: print how to apply them and carry on (the loop is not stopped for it).
-async function offerPlatformLearnings(kitDir, cfg, meta) {
+// Never stops the loop: the platform's learnings version is ahead of the one applied here. The operator is told once,
+// with a hint how to apply them (`apply-learnings`), and the loop carries on without them — it waits for no answer.
+async function offerPlatformLearnings(kitDir, cfg) {
   const { newer, platform, applied } = await checkPlatformLearnings({ kitDir, cfg });
   if (!newer) return;
   const how = 'npx @eventmodelers/cli apply-learnings   (or the /apply-learnings skill)';
   console.log(`\n[ralph] The platform has newer learnings for this board (version ${platform}, applied here: ${applied}).`);
   console.log(`        Review them: ${learningsPageUrl(cfg)}`);
-  if (!process.stdin.isTTY) {
-    console.log(`        No terminal to ask on — continuing without them. Apply them with: ${how}\n`);
-    return;
-  }
-  console.log(`        To apply them manually at any time: ${how}`);
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  const answer = await new Promise((resolve) => rl.question('        Apply them to AGENTS.md now? [y/N] ', resolve));
-  rl.close();
-  if (/^y(es)?$/i.test(answer.trim())) {
-    const { added, total } = await applyPlatformLearnings({ kitDir, cfg, meta });
-    console.log(`[ralph] Applied the platform's learnings: ${added} new of ${total}.\n`);
-  } else {
-    declinePlatformLearnings(kitDir, platform);
-    console.log(`[ralph] Not applied — asking again when the platform's version changes. Later: ${how}\n`);
-  }
+  console.log(`        Continuing without them. Apply them any time with: ${how}\n`);
 }
 
 async function ralphLoop(kitDir, cfg, onTask, onPlannedSlice, localOnly = false, onCurate = null) {
@@ -949,7 +933,7 @@ async function ralphLoop(kitDir, cfg, onTask, onPlannedSlice, localOnly = false,
   if (process.env.RALPH_SYNC === '1' && !credentialed) console.log('[ralph] --sync needs board credentials — the build log stays local.');
   share.start();
   // Sharing on (`config --learnings`): once, before any work — has the platform learned something this kit has not applied yet?
-  if (credentialed && learningsSharingOn(cfg)) await offerPlatformLearnings(kitDir, cfg, meta);
+  if (credentialed && learningsSharingOn(cfg)) await offerPlatformLearnings(kitDir, cfg);
   let lastIdleCtx;
   // The build agent's final reply on the most recent planned-slice turn — quoted in the Blocked note.
   let lastReply = null;

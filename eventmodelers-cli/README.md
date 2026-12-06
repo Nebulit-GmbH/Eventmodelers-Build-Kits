@@ -224,7 +224,7 @@ npx @eventmodelers/cli learnings                    # print what the build agent
 npx @eventmodelers/cli stacks                       # list available stacks
 npx @eventmodelers/cli status                       # check what's installed
 npx @eventmodelers/cli config                       # print the fully resolved config (file + env), token masked
-npx @eventmodelers/cli config --learnings on|off       # share the learnings the agent records with the platform (`shareLearnings`; off by default, asked once while unset, then changed only by hand). At `run` start it stops and asks if the platform has newer ones.
+npx @eventmodelers/cli config --learnings on|off       # share the learnings the agent records with the platform (`shareLearnings`; off by default, asked once while unset, then changed only by hand). At `run` start it prints a hint how to apply them if the platform has newer ones, and carries on.
 npx @eventmodelers/cli apply-learnings                # apply the platform's learnings to the local AGENTS.md
 npx @eventmodelers/cli share-learnings               # send the learnings recorded locally to the platform, once (works with sharing off; skips ones that came from the platform)
 npx @eventmodelers/cli config --agent-tracing on|off  # whether the build agent sends slice cost data to the platform (`agentTracing` in .eventmodelers/config.json; on by default)
