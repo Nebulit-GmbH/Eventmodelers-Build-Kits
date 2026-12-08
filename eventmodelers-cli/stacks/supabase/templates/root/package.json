@@ -4,9 +4,9 @@
   "private": true,
   "scripts": {
     "flyway:migrate": "dotenv -e .env -- flyway -baselineOnMigrate=true migrate",
-    "dev": "node --env-file=.env --require ts-node/register server.ts",
+    "dev": "node --env-file-if-exists=.env --require ts-node/register server.ts",
     "build": "tsc",
-    "start": "NODE_ENV=production node --env-file=.env --require ts-node/register server.ts",
+    "start": "NODE_ENV=production node --env-file-if-exists=.env --require ts-node/register server.ts",
     "test": "tsx --test \"src/**/*.test.ts\"",
     "run:checks": "node .build-kit/lib/check-commit-scope.cjs"
   },

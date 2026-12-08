@@ -83,7 +83,7 @@ List all slices on a board.
 
 **Query params**: `contextName?` — restrict to slices of this MODEL_CONTEXT (or timeline) name.
 
-**Response**: `200` — `{ slices: Array<{ id: string, title: string, status: string }> }`. `404` — `CONTEXT_NOT_FOUND` (an unknown `contextName` is an error, not an empty list).
+**Response**: `200` — `{ slices: Array<{ id: string, title: string, status: string, chapterId?: string, … }>, chapters: Array<{ id, title, description?, ticketNumber?, lanes: Array<{ id, label, type, description? }> }> }`. `chapters` holds the chapter-level data of the chapters the listed slices sit in (once per chapter; a slice points to its entry by `chapterId`; `description`/`ticketNumber` omitted when empty) — it is returned **only here**, `GET /slicedata` carries none. `404` — `CONTEXT_NOT_FOUND` (an unknown `contextName` is an error, not an empty list).
 
 ---
 

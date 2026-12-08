@@ -139,6 +139,8 @@ mkdir -p ".build-kit/.slices/<contextSlug>/<sliceFolder>"
 
 **`.build-kit/.slices/<contextSlug>/<sliceFolder>/slice.json`** — the full slice object with the `index` field removed.
 
+**`chapters.json` is not written here.** The chapter and lane descriptions (`description`, `ticketNumber`, `lanes`) come only from the initial slice-list call the run loop makes (`GET …/slicedata/slices`), which writes `.build-kit/.slices/<contextSlug>/chapters.json` next to `index.json`. `get_slice_data` / `slicedata?…` carries no chapter info, so this skill neither fetches nor writes the file — leave an existing one untouched. A slice points to its entry with `chapterId`; the build skills read the chapter and lane `description` there as the shared background for every slice of the chapter.
+
 ### Maintain `.build-kit/.slices/<contextSlug>/index.json`
 
 Read the file if it exists, otherwise start with `{ "slices": [] }`.

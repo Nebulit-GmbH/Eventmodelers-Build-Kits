@@ -1,6 +1,6 @@
 # Agent tracking — what does a slice cost?
 
-**Off by default** — opt in per project with `agentTracing: true` in `.eventmodelers/config.json` (asked on `init`, or `eventmodelers config --agent-tracing on|off`). Off means the runner sends nothing.
+**On by default** — opt out per project with `agentTracing: false` in `.eventmodelers/config.json` (asked on `init`, or `eventmodelers config --agent-tracing on|off`). Off means the runner sends nothing.
 
 Scope, for now: **build agents and slice builds only.** No modeling-agent tracing, no MCP action
 trail, no session rollups.

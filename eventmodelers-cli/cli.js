@@ -56,6 +56,7 @@ import { ensureLearningsGitRules } from './shared/build-kit/lib/ralph.js';
 import { createCallTracker, heldPromptsRequest, journalPromptAction, shouldJournalCall, journalPromptFinished, journalPromptReceived, recoverOwnPrompts } from './shared/build-kit/lib/prompt-journal.js';
 import { cancelLiveTurns } from './shared/build-kit/lib/turn.js';
 import { INFO_KINDS, infoComment, recordInfo, recordTurnInfos } from './shared/build-kit/lib/slice-info.js';
+import { applyPlatformLearnings, cameFromPlatform, learningsSharingOn, shareLearning, unshareLearning } from './shared/build-kit/lib/platform-learnings.js';
 import { listLearnings, mergeLearnings, recordLearning, recordTurnLearnings, retractLearning, syncLearnings } from './shared/build-kit/lib/slice-learnings.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -829,7 +830,7 @@ function findConfigInParents(startDir) {
   return existsSync(globalCandidate) ? globalCandidate : null;
 }
 
-// Where a project-level setting (`config --handover`, `--agent-tracing`) is written: the explicit
+// Where a project-level setting (`config --handover`, `--agent-tracing`, `--learnings`) is written: the explicit
 // --config, else the installed kit's project, else the nearest project config up the tree — so it
 // lands in the file `run` merges in, even from a subdirectory — else this directory. The
 // account-wide ~/.eventmodelers/config.json is never a target: these are per-project policies.
@@ -1352,7 +1353,10 @@ async function installStack(stackKey, stackCfg, options = {}) {
       ensureEnvToken(targetDir, config.token);
       ensureMcpEnabled(targetDir);
       // Only build stacks trace (slice build cost); they are the ones running the shared runtime.
-      if (stackCfg.useShared) await configureAgentTracing(configPath, options.print);
+      if (stackCfg.useShared) {
+        await configureAgentTracing(configPath, options.print);
+        await configureLearningsSharing(configPath, options.print);
+      }
     }
 
     // --- 6. Install manifest (drives precise `uninstall` later) ---
@@ -1387,8 +1391,8 @@ async function installStack(stackKey, stackCfg, options = {}) {
 }
 
 // `agentTracing` in config.json: whether a build agent reports what each slice build cost to the
-// platform (see agent-tracking.md). Asked once per project; off unless the user opts in — unset
-// (e.g. --print installs) is off, and off means the runner sends nothing.
+// platform (see agent-tracking.md). Asked once per project; on unless the user opts out — unset
+// (e.g. --print installs) is on, and off means the runner sends nothing.
 // `reask` (a bare `init-config`) asks again even when it is already set, defaulting to the
 // current answer.
 async function configureAgentTracing(configPath, print, reask = false) {
@@ -1397,10 +1401,25 @@ async function configureAgentTracing(configPath, print, reask = false) {
   const agentTracing = await selectPrompt('Should EM-Studio track the agent cost of each slice?', [
     { label: 'Yes — track the cost per slice', value: true },
     { label: 'No — send nothing', value: false },
-  ], current.agentTracing === true ? 0 : 1);
+  ], current.agentTracing === false ? 1 : 0);
   mkdirSync(dirname(configPath), { recursive: true });
   writeFileSync(configPath, JSON.stringify({ ...current, agentTracing }, null, 2));
   console.log(`  ✓ Agent tracing ${agentTracing ? 'on' : 'off'} — change it with \`eventmodelers config --agent-tracing on|off\``);
+}
+
+// `shareLearnings` in config.json: whether learnings the agent records are shared with the board on the platform.
+// Asked exactly once — only while the setting is absent — and off unless the user opts in. After that it only changes
+// by hand: `npx @eventmodelers/cli config --learnings on|off`. Not asked with --print, nor by `run` without a terminal.
+async function configureLearningsSharing(configPath, print) {
+  const current = readJsonSafe(configPath);
+  if (print || typeof current.shareLearnings === 'boolean') return;
+  const shareLearnings = await selectPrompt('Should learnings be shared with the board on the platform? (recorded learnings go up automatically; the board\'s learnings are only applied when you confirm)', [
+    { label: 'No — keep learnings on this machine', value: false },
+    { label: 'Yes — share the learnings this agent records', value: true },
+  ], 0);
+  mkdirSync(dirname(configPath), { recursive: true });
+  writeFileSync(configPath, JSON.stringify({ ...current, shareLearnings }, null, 2));
+  console.log(`  ✓ Sharing learnings ${shareLearnings ? 'on' : 'off'} — change it with \`npx @eventmodelers/cli config --learnings on|off\``);
 }
 
 // Extracted from installStack so `init-config` can reuse the exact same
@@ -1551,6 +1570,7 @@ async function refreshSharedRuntime({ targetDir, kitDir, globalOpts, opts }) {
   ensureEnvToken(targetDir, cfg.token);
   ensureMcpEnabled(targetDir);
   await configureAgentTracing(configPath, globalOpts.print, true);
+  await configureLearningsSharing(configPath, globalOpts.print);
 }
 
 // Configure the MCP server registration for a project — split out of `init` into
@@ -4051,6 +4071,7 @@ credentialFlags(program
   .description("Refresh an installed kit from the current CLI version. In a prototype folder (`init --prototype`): re-installs the local-* skills, the CLAUDE.md rules and the page libraries, leaving the model alone. For a build kit: re-copies this CLI's shared runtime (ralph.js, ralph-claude.js, tracing, adapters) into .build-kit and re-runs the config (credentials unless complete, agent tracing) — the stack's own files and skills are left alone, so this works for --git stacks too. --stack <name> instead refreshes everything from that built-in stack; --modeling refreshes .agent-modeling-kit. Never touches the project root scaffold or the root CLAUDE.md router.")
   .option('--modeling', 'Refresh the modeling kit (.agent-modeling-kit) instead of a build kit')
   .option('--stack <name>', `Also refresh the stack's own files and skills from this built-in stack (${Object.keys(REINITIABLE_STACKS).join(', ')}) — or switch a .build-kit install to a different stack. Without it, only the shared runtime and the config are refreshed`)
+  .option('--skills', 'Build kit: what a plain re-init does, plus the skills — the shared ones and the installed stack\'s own are refreshed from this CLI version too (a plain re-init leaves skills alone). The stack is read from the install manifest. With --modeling or --stack the skills are refreshed anyway, so it changes nothing there.')
   .option('--hooks', 'Install the slice commit-scope guard (.githooks/pre-commit) and wire it up via `git config core.hooksPath .githooks` — same as `init --hooks`, for turning it on after the fact without a full re-scaffold. Off by default.')
   .option('--global', 'Re-install skills into ~/.claude/skills/ instead of the project — defaults to however they were originally installed')
   .option('-f, --force', 'Re-prompt for credentials even if a config already has everything required — overwrites the existing config.json')
@@ -4084,6 +4105,29 @@ credentialFlags(program
     }
 
     const manifest = readJsonSafe(join(kitDir, '.eventmodelers', 'install-manifest.json'));
+
+    // --skills on a build kit: the skills from the same sources `init` copies them from, then everything a plain re-init does.
+    if (opts.skills && !opts.modeling && !opts.stack) {
+      const stackKey = opts.modeling ? MODELING_KIT.key : (opts.stack || manifest.stack);
+      if (!stackKey || !REINITIABLE_STACKS[stackKey]) {
+        console.error(`❌ Can't tell which stack's skills to refresh — pass --stack <name> (${Object.keys(REINITIABLE_STACKS).join(', ')}).`);
+        process.exit(1);
+      }
+      const useGlobal = opts.global !== undefined ? opts.global : !!manifest.global;
+      const skillsDest = useGlobal ? join(homedir(), '.claude', 'skills') : join(targetDir, '.claude', 'skills');
+      const sharedSkills = join(__dirname, 'shared', 'skills');
+      const stackSkills = join(__dirname, 'stacks', stackKey, 'templates', '.claude', 'skills');
+      console.log(`📦 Refreshing skills (${stackKey}) in ${useGlobal ? '~/.claude/skills' : relative(targetDir, skillsDest)}...`);
+      copyDirContents(sharedSkills, skillsDest);
+      copyDirContents(stackSkills, skillsDest); // last, so a stack can override a shared skill, as in init
+      const manifestPath = join(kitDir, '.eventmodelers', 'install-manifest.json');
+      if (existsSync(manifestPath)) {
+        const skills = [...new Set([...(manifest.skills ?? []), ...(existsSync(sharedSkills) ? readdirSync(sharedSkills) : []), ...(existsSync(stackSkills) ? readdirSync(stackSkills) : [])])];
+        writeFileSync(manifestPath, JSON.stringify({ ...manifest, skills }, null, 2));
+      }
+      await refreshSharedRuntime({ targetDir, kitDir, globalOpts, opts });
+      return;
+    }
 
     // A build kit without --stack: refresh only what this CLI owns — the shared runtime and the
     // config — and never the stack's own files. Works for any stack, --git ones included.
@@ -4337,6 +4381,7 @@ credentialFlags(program
       ensureMcpEnabled(targetDir);
       if (existsSync(join(targetDir, STACKS.node.kitDirName))) {
         await configureAgentTracing(configPath, globalOpts.print, !Object.values(overrides).some(Boolean));
+        await configureLearningsSharing(configPath, globalOpts.print);
       }
     }
   });
@@ -4692,6 +4737,11 @@ credentialFlags(program
         ensureMcpEnabled(dirname(kitDir));
       }
     }
+
+    // Sharing learnings is the project setting `shareLearnings` (`config --learnings on|off`), read by the loop and by
+    // `learn` from the config itself. A project that never answered (installed before the setting existed) is asked
+    // once, here, when someone can answer.
+    if (process.stdin.isTTY && !opts.local) await configureLearningsSharing(projectConfigPath(cwd, kitDir, globalOpts.config), false);
 
     console.log(`▶ Starting ${relative(cwd, runnerPath)}...\n`);
     const cmd = runner.endsWith('.sh') ? `"${runnerPath}"` : `node "${runnerPath}"`;
@@ -5624,20 +5674,32 @@ program
   .option('--retract <id>', 'Withdraw the learning with this id (or a unique prefix of it) instead of recording one')
   .option('--merge <ids>', 'Replace these learnings (comma-separated ids) by one with the given text — the curator\'s tool')
   .option('--reason <reason>', 'Why — recorded with a retraction or a merge')
-  .action((text, opts, command) => {
+  .option('--no-share', 'Do not send this learning, retraction or merge to the platform even when sharing learnings is on (`config --learnings`)')
+  .action(async (text, opts, command) => {
     const cwd = agentCwd();
     const kitDir = requireBuildKitDir(cwd);
     const meta = agentEventMeta(cwd, kitDir, command);
+    const shareCfg = () => loadEffectiveConfig(cwd, kitDir, command.optsWithGlobals().config).config;
     try {
       if (opts.retract !== undefined) {
+        const theirs = cameFromPlatform(kitDir, opts.retract); // asked before it is retracted: it leaves the list then
         const gone = retractLearning({ kitDir, id: opts.retract, reason: opts.reason, meta });
         console.log(`✅ Retracted: ${gone.text}`);
+        if (!theirs && opts.share !== false && learningsSharingOn(shareCfg()) && await unshareLearning({ kitDir, cfg: shareCfg(), id: gone.id })) console.log('✅ Reverted on the platform.');
         return;
       }
       if (opts.merge !== undefined) {
         const ids = opts.merge.split(',').map((id) => id.trim()).filter(Boolean);
+        const sourceIds = ids.filter((id) => !cameFromPlatform(kitDir, id)).map((id) => listLearnings(kitDir).find((l) => l.id === id || l.id.startsWith(id))?.id).filter(Boolean);
         const merged = mergeLearnings({ kitDir, ids, text, topic: opts.topic, scope: opts.scope, tags: opts.tag, reason: opts.reason, meta });
         console.log(`✅ Merged ${ids.length} learnings into one (${merged.id.slice(0, 8)}).`);
+        if (opts.share !== false && learningsSharingOn(shareCfg())) {
+          // The merged learning goes up first, then its sources are reverted — never a window with neither.
+          if (await shareLearning({ kitDir, cfg: shareCfg(), id: merged.id, text: text.trim(), topic: opts.topic, log: console.log })) {
+            for (const src of sourceIds) await unshareLearning({ kitDir, cfg: shareCfg(), id: src });
+            console.log('✅ Merge shared with the platform.');
+          }
+        }
         return;
       }
       if (text === undefined) throw new Error('give the learning as text, or --retract <id>, or --merge <ids> <text>');
@@ -5645,6 +5707,10 @@ program
       if (process.env.EVENTMODELERS_CURATING === '1') throw new Error('a curation turn only merges and retracts — new learnings are not recorded during it');
       const result = recordLearning({ kitDir, text, topic: opts.topic, tags: opts.tag, scope: opts.scope ?? 'repo', slice: opts.slice, meta });
       console.log(result.duplicate ? `ℹ️  Already recorded (${result.id.slice(0, 8)}) — nothing to add.` : `✅ Recorded (${result.id.slice(0, 8)}) — .build-kit/AGENTS.md is updated.`);
+      // On top of the local record, never instead of it: only a project with `shareLearnings` on shares.
+      if (!result.duplicate && opts.share !== false && learningsSharingOn(shareCfg())) {
+        if (await shareLearning({ kitDir, cfg: shareCfg(), id: result.id, text: text.trim(), topic: opts.topic, log: console.log })) console.log('✅ Shared with the platform.');
+      }
     } catch (err) {
       console.error(`❌ ${err.message}`);
       process.exit(1);
@@ -5833,6 +5899,50 @@ program
       console.error(`❌ ${err.message}`);
       process.exit(1);
     }
+  });
+
+program
+  .command('apply-learnings')
+  .description("Load the board's learnings from the platform and apply them to the local AGENTS.md as if they were local learnings (the ones this kit already has are skipped). Remembers the platform version applied, so `run --learnings` only asks again when it changes. Nothing is posted back.")
+  .action(async (opts, command) => {
+    const cwd = agentCwd();
+    const kitDir = requireBuildKitDir(cwd);
+    const cfg = loadEffectiveConfig(cwd, kitDir, command.optsWithGlobals().config).config;
+    if (['organizationId', 'boardId', 'token'].some((f) => !cfg[f])) {
+      console.error('❌ No board credentials — configure them first (eventmodelers init-config).');
+      process.exit(1);
+    }
+    try {
+      const { added, updated, removed, total, version } = await applyPlatformLearnings({ kitDir, cfg: { ...cfg, baseUrl: cfg.baseUrl || DEFAULT_BASE_URL }, meta: agentEventMeta(cwd, kitDir, command) });
+      console.log(`✅ ${total} learning${total === 1 ? '' : 's'} on the platform (version ${version}): ${added} new, ${updated} updated, ${removed} removed in .build-kit/AGENTS.md, ${total - added - updated} unchanged.`);
+    } catch (err) {
+      console.error(`❌ Could not load the platform's learnings: ${err.message}`);
+      process.exit(1);
+    }
+  });
+
+program
+  .command('share-learnings')
+  .description("Send the learnings this kit has recorded locally to the board's learnings on the platform — once, on request, whether or not sharing is on (`config --learnings`). Learnings that came from the platform are skipped; ones the platform already has are not duplicated (the local id is the platform's id). Does not change the sharing setting.")
+  .action(async (opts, command) => {
+    const cwd = agentCwd();
+    const kitDir = requireBuildKitDir(cwd);
+    const cfg = loadEffectiveConfig(cwd, kitDir, command.optsWithGlobals().config).config;
+    if (['organizationId', 'boardId', 'token'].some((f) => !cfg[f])) {
+      console.error('❌ No board credentials — configure them first (eventmodelers init-config).');
+      process.exit(1);
+    }
+    syncLearnings({ kitDir });
+    const own = listLearnings(kitDir).filter((l) => !l.tags?.includes('platform'));
+    if (!own.length) {
+      console.log('No local learnings to share.');
+      return;
+    }
+    const platformCfg = { ...cfg, baseUrl: cfg.baseUrl || DEFAULT_BASE_URL };
+    let shared = 0;
+    for (const l of own) if (await shareLearning({ kitDir, cfg: platformCfg, id: l.id, text: l.text, log: console.log })) shared++;
+    console.log(`${shared === own.length ? '✅' : '⚠️ '} Shared ${shared} of ${own.length} local learning${own.length === 1 ? '' : 's'} with the platform.`);
+    if (shared < own.length) process.exit(1);
   });
 
 program
@@ -6036,7 +6146,8 @@ program
   .command('config')
   .description('Print the fully resolved config (merged across the directory hierarchy + EVENTMODELERS_* env vars), with the token masked')
   .option('--handover <on|off>', "Turn the backend→UI handover on or off for this project (saved as `handover` in the project's .eventmodelers/config.json). On: a backend build kit ends slices that have a UI at `Handover`; off: at `Done`.")
-  .option('--agent-tracing <on|off>', "Turn agent tracing on or off for this project (saved as `agentTracing` in the project's .eventmodelers/config.json). Off: the build agent sends no slice cost data to the platform at all. A non-Claude agent via run --exec is only traced when its command includes the harness's JSON output flag, e.g. \"codex exec --json --full-auto\".")
+  .option('--agent-tracing <on|off>', "Turn agent tracing on or off for this project (saved as `agentTracing` in the project's .eventmodelers/config.json). On by default. Off: the build agent sends no slice cost data to the platform at all. A non-Claude agent via run --exec is only traced when its command includes the harness's JSON output flag, e.g. \"codex exec --json --full-auto\".")
+  .option('--learnings <on|off>', "Turn sharing learnings with the platform on or off for this project (saved as `shareLearnings` in the project's .eventmodelers/config.json). Off by default, and asked once at install (or at the first `run` at a terminal) while unset — after that only this command changes it. Without it nothing about learnings leaves this machine. On: learnings the agent records are shared with the board automatically; the board's newer learnings are never applied without asking.")
   .action((opts, command) => {
     const cwd = process.cwd();
     const kitDir = findInstalledKitDir(cwd);
@@ -6063,6 +6174,17 @@ program
       mkdirSync(dirname(configPath), { recursive: true });
       writeFileSync(configPath, JSON.stringify({ ...readJsonSafe(configPath), agentTracing: value === 'on' }, null, 2));
       console.log(`✓ Agent tracing ${value} — saved to ${relative(cwd, configPath) || configPath}\n`);
+    }
+    if (opts.learnings !== undefined) {
+      const value = String(opts.learnings).toLowerCase();
+      if (!['on', 'off'].includes(value)) {
+        console.error('❌ --learnings takes "on" or "off"');
+        process.exit(1);
+      }
+      const configPath = projectConfigPath(cwd, kitDir, explicitConfig);
+      mkdirSync(dirname(configPath), { recursive: true });
+      writeFileSync(configPath, JSON.stringify({ ...readJsonSafe(configPath), shareLearnings: value === 'on' }, null, 2));
+      console.log(`✓ Sharing learnings ${value} — saved to ${relative(cwd, configPath) || configPath}\n`);
     }
     const { sources, config } = loadEffectiveConfig(cwd, kitDir, explicitConfig);
 

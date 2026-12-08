@@ -104,13 +104,21 @@ function addLine(model, topic, text) {
   model.get(name).push(String(text).trim());
 }
 
+// The generated-file comment. Once `apply-learnings` has run, it also names the platform's learnings page
+// (`learningsUrl` in platform-learnings.json), so every later patch or rebuild keeps the link.
+function agentsHeader(kitDir) {
+  let url;
+  try { url = JSON.parse(readFileSync(join(kitDir, '.eventmodelers', 'platform-learnings.json'), 'utf-8')).learningsUrl; } catch { /* no platform yet */ }
+  return `<!-- Generated from the slice-state event log. Record learnings with the learn command; do not edit.${url ? ` Learnings on the platform: ${url}` : ''} -->`;
+}
+
 function applyLearningEvents(kitDir, { rebuild = false } = {}) {
   const events = readEvents(kitDir);
   const learningEvents = events.filter((e) => LEARNING_EVENTS.has(e.type));
   const last = learningEvents.at(-1) ?? null;
   const path = join(kitDir, AGENTS_FILE);
   if (rebuild) {
-    const content = renderLearnings(fold(events));
+    const content = renderLearnings(fold(events), agentsHeader(kitDir));
     writeCursor(kitDir, last);
     return content ? writeIfChanged(path, content) : false;
   }
@@ -134,7 +142,7 @@ function applyLearningEvents(kitDir, { rebuild = false } = {}) {
   if (fresh.length) writeCursor(kitDir, last);
   if (!model.size) return false;
   const body = [...model].map(([name, lines]) => `## ${name}\n${lines.map((l) => `- ${l}`).join('\n')}\n`).join('\n');
-  return writeIfChanged(path, `<!-- Generated from the slice-state event log. Record learnings with the learn command; do not edit. -->\n\n${body}`);
+  return writeIfChanged(path, `${agentsHeader(kitDir)}\n\n${body}`);
 }
 
 // The entry point before anything reads learnings: applies the learning events this kit has not applied yet to
@@ -147,14 +155,15 @@ export function syncLearnings({ kitDir, rebuild = false }) {
 
 // Records one learning. A learning the file already has is not recorded again (returned with
 // duplicate: true), so an agent does not have to diff before it calls.
-export function recordLearning({ kitDir, text, topic, tags, scope = 'repo', slice, meta }) {
+// `id` (optional) is the identity the learning keeps from elsewhere, e.g. the platform's.
+export function recordLearning({ kitDir, text, topic, tags, scope = 'repo', slice, meta, id: given }) {
   const clean = String(text ?? '').trim();
   if (!clean) throw new Error('the learning is empty');
   if (!SCOPES.includes(scope)) throw new Error(`scope must be ${SCOPES.join(' or ')}, not "${scope}"`);
   const { state } = syncLearnings({ kitDir });
-  const existing = state.learnings.find((l) => learningKey(l.text) === learningKey(clean));
+  const existing = state.learnings.find((l) => (given !== undefined && l.id === given) || learningKey(l.text) === learningKey(clean));
   if (existing) return { id: existing.id, duplicate: true };
-  const id = appendEvent(kitDir, { type: 'learning-recorded', text: clean, ...(topic?.trim() ? { topic: topic.trim() } : {}), scope, ...(slice ? { slice } : {}), tags }, meta);
+  const id = appendEvent(kitDir, { type: 'learning-recorded', text: clean, ...(topic?.trim() ? { topic: topic.trim() } : {}), scope, ...(slice ? { slice } : {}), tags }, meta, given !== undefined ? { id: given } : undefined);
   applyLearningEvents(kitDir);
   return { id, duplicate: false };
 }

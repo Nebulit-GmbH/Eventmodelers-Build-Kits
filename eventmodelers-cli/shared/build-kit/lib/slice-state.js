@@ -134,7 +134,7 @@ export function learningKey(text) {
 
 // AGENTS.md: the learnings, grouped by topic (in order of first appearance), one line each, duplicates
 // dropped. Nothing is written into the file by hand — it is regenerated from the log.
-export function renderLearnings(state) {
+export function renderLearnings(state, header = '<!-- Generated from the slice-state event log. Record learnings with the learn command; do not edit. -->') {
   const topics = new Map();
   const seen = new Set();
   for (const { text, topic } of state.learnings) {
@@ -147,7 +147,7 @@ export function renderLearnings(state) {
   }
   if (!topics.size) return '';
   const body = [...topics].map(([name, lines]) => `## ${name}\n${lines.map((l) => `- ${l}`).join('\n')}\n`).join('\n');
-  return `<!-- Generated from the slice-state event log. Record learnings with the learn command; do not edit. -->\n\n${body}`;
+  return `${header}\n\n${body}`;
 }
 
 // What to do with a claimed slice once its build is over. `boardStatus` is the board's current status

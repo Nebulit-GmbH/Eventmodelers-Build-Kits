@@ -43,7 +43,7 @@ if (localOnly) {
   process.exit(1);
 }
 
-const tracingOn = cfg.agentTracing === true;
+const tracingOn = cfg.agentTracing !== false;
 if (!tracingOn) console.log('[ralph-acp] agent tracing off — no slice cost data is sent (turn on: eventmodelers config --agent-tracing on)');
 const tracer = createSliceTracer({
   baseUrl: cfg.baseUrl,

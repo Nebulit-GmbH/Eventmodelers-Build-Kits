@@ -23,6 +23,7 @@ import { isTreeClean } from './slice-git.js';
 import { syncLearnings } from './slice-learnings.js';
 import { createBuildLogShare, kitTypeOf, SYNC_STATE_FILE } from './build-log-share.js';
 import { curateIfDue } from './slice-curation.js';
+import { checkPlatformLearnings, learningsPageUrl, learningsSharingOn } from './platform-learnings.js';
 import { queueTask, workNextTask } from './slice-tasks.js';
 import { defaultAgentName, withInstanceSuffix } from './agent-name.js';
 import { acquireAgentId } from './agent-lock.js';
@@ -249,7 +250,7 @@ function slugify(str) {
 
 export async function fetchAndPersistSlices(cfg, kitDir) {
   const url = `${cfg.baseUrl}/api/org/${cfg.organizationId}/boards/${cfg.boardId}/slicedata/slices`;
-  const { slices } = await fetchJSON(url, {
+  const { slices, chapters } = await fetchJSON(url, {
     headers: { 'x-token': cfg.token, ...agentHeaders(cfg) },
   });
   const slicesDir = join(kitDir, '.slices');
@@ -328,6 +329,21 @@ export async function fetchAndPersistSlices(cfg, kitDir) {
       // The summary omits ticketNumber, assignee and features when the slice has none, so a cleared one must be cleared
       // here too — otherwise the old one survives the merge and lands on the next build.
       writeFileSync(sliceJsonPath, JSON.stringify({ ...existingSlice, ...slice, status: statusOf(state, slice), ticketNumber: slice.ticketNumber ?? null, assignee: slice.assignee ?? null, features: slice.features ?? null }, null, 2), 'utf-8');
+    }
+    // Chapter info (description, lane descriptions) the slices point to by `chapterId`: this endpoint is the
+    // only one that returns it. Kept once per context in .slices/<context>/chapters.json (same file
+    // `eventmodelers fetch` writes), merged by id and pruned to the chapters a slice of THIS context still
+    // references — never another context's. Written only when the response carries chapters.
+    if (Array.isArray(chapters) && chapters.length) {
+      const chaptersFile = join(contextDir, 'chapters.json');
+      let known = [];
+      try { known = JSON.parse(readFileSync(chaptersFile, 'utf-8')).chapters ?? []; } catch { /* first write */ }
+      for (const chapter of chapters) {
+        const at = known.findIndex((it) => it.id === chapter.id);
+        if (at === -1) known.push(chapter); else known[at] = chapter;
+      }
+      const used = new Set(ctxSlices.map((sl) => sl.chapterId));
+      writeFileSync(chaptersFile, JSON.stringify({ chapters: known.filter((c) => used.has(c.id)) }, null, 2), 'utf-8');
     }
   }
 
@@ -905,6 +921,17 @@ function ensureLearningsGitRules(kitDir) {
   }
 }
 
+// Never stops the loop: the platform's learnings version is ahead of the one applied here. The operator is told once,
+// with a hint how to apply them (`apply-learnings`), and the loop carries on without them — it waits for no answer.
+async function offerPlatformLearnings(kitDir, cfg) {
+  const { newer, platform, applied } = await checkPlatformLearnings({ kitDir, cfg });
+  if (!newer) return;
+  const how = 'npx @eventmodelers/cli apply-learnings   (or the /apply-learnings skill)';
+  console.log(`\n[ralph] The platform has newer learnings for this board (version ${platform}, applied here: ${applied}).`);
+  console.log(`        Review them: ${learningsPageUrl(cfg)}`);
+  console.log(`        Continuing without them. Apply them any time with: ${how}\n`);
+}
+
 async function ralphLoop(kitDir, cfg, onTask, onPlannedSlice, localOnly = false, onCurate = null) {
   const promptFile = join(kitDir, 'lib', 'prompt.md');
   const backendPromptFile = join(kitDir, 'lib', 'backend-prompt.md');
@@ -920,6 +947,8 @@ async function ralphLoop(kitDir, cfg, onTask, onPlannedSlice, localOnly = false,
   const share = createBuildLogShare({ kitDir, cfg, meta, agentType: cfg?.agentType ?? 'BUILD', kitType: kitTypeOf(readPickupStatus(kitDir)), sync: process.env.RALPH_SYNC === '1', enabled: credentialed, log: (line) => console.log(`[ralph] ${line}`) });
   if (process.env.RALPH_SYNC === '1' && !credentialed) console.log('[ralph] --sync needs board credentials — the build log stays local.');
   share.start();
+  // Sharing on (`config --learnings`): once, before any work — has the platform learned something this kit has not applied yet?
+  if (credentialed && learningsSharingOn(cfg)) await offerPlatformLearnings(kitDir, cfg);
   let lastIdleCtx;
   // The build agent's final reply on the most recent planned-slice turn — quoted in the Blocked note.
   let lastReply = null;
