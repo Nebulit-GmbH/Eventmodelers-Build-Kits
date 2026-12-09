@@ -752,6 +752,10 @@ export async function blockStuckSlice(kitDir, cfg, credentialed, planned, attemp
           meta: { type: 'SLICE_BORDER', sliceStatus: 'Blocked' },
         }]),
       });
+      // The board now shows Blocked — note it. Otherwise lastBoardStatus stays "Planned", and when someone
+      // moves the slice back to Planned observeBoard sees no change, records nothing, and the slice stays
+      // Blocked locally forever. Only after a successful push: if it failed, the board still says Planned.
+      recordEvent(kitDir, { type: 'board-observed', slice: planned.id, status: 'Blocked' }, eventMeta(cfg));
     } catch (err) {
       console.error(`[ralph] Failed to sync Blocked status to the board:`, err.message);
     }
