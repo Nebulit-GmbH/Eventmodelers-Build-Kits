@@ -1,7 +1,7 @@
 // The agent harnesses `run --exec` / `run --agent` can hand a turn to, one module each — everything
 // a harness needs (its headless command, how to recognise it, how the eventmodelers MCP server gets
-// registered with it, its model flag, any session of its own) lives in its file. Claude is not here:
-// it has a dedicated runner. Adding a harness is one module and one line in HARNESSES.
+// registered with it, its model flag, any session of its own) lives in its file. Claude is not in HARNESSES:
+// it has a dedicated runner (claude.js only serves a `claude` command given to --exec). Adding a harness is one module and one line in HARNESSES.
 //
 // A module exports: name, matches(words), preset(loop?) -> {modeling, build}, registerMcp(command,
 // projectDir, url) -> {command, file, manual, reason?}, and optionally modelFlag (default `-m`),
@@ -14,12 +14,15 @@ import hermes from './hermes.js';
 import cursor from './cursor.js';
 import pi from './pi.js';
 import kiro from './kiro.js';
+import claude from './claude.js';
 import { shellQuote } from './util.js';
 
 export { shellQuote };
 export { opencodeSupportsStandalone, setOpencodeStandaloneSupport } from './opencode.js';
 
 const HARNESSES = [opencode, codex, gemini, hermes, cursor, pi, kiro];
+// Recognised in a command, but not selectable by `--agent` (claude has its own runner) — so not in HARNESSES.
+const RECOGNISED = [...HARNESSES, claude];
 
 // Every name `--agent` takes, claude (the default runner, no command) first. mastra has no command either: it runs
 // in-process as a runner of its own (ralph-mastra.js, lib/modeling-mastra.js), so it is named here, not in HARNESSES.
@@ -33,7 +36,7 @@ export function harnessByName(name) {
 // and `/opt/bin/opencode run` are recognised as well as the bare names.
 export function harnessFor(command) {
   const words = String(command).trim().split(/\s+/);
-  return HARNESSES.find((h) => h.matches(words)) ?? null;
+  return RECOGNISED.find((h) => h.matches(words)) ?? null;
 }
 
 export function harnessOf(command) {
@@ -64,6 +67,6 @@ export function registerMcp(command, projectDir, baseUrl, log) {
   }
   const reg = harness.registerMcp(command, projectDir, url);
   if (reg.manual) log(`MCP: could not update the ${harness.name} config${reg.reason ?? ' (not plain JSON)'} — ${reg.manual}`);
-  else log(`MCP: eventmodelers registered for ${harness.name}${reg.file ? ` in ${reg.file}` : ' via -c flags'}`);
+  else log(`MCP: eventmodelers registered for ${harness.name}${reg.file ? ` in ${reg.file}` : ' via command-line flags'}`);
   return { command: reg.command, registered: !reg.manual };
 }
