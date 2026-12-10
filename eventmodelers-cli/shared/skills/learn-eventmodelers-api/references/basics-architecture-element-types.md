@@ -30,7 +30,7 @@ VIDEO          // Embedded video (YouTube/Loom link in `data.url`). API/MCP-only
                // the UI, but renders on the board like any other node. Free-floating: create it via
                // `submit_node_events` with a position and no chapterId/cellId, same as a drawing.
 DIAGRAM        // Pinned diagram (an `svg` or `mermaid` chat snippet saved to the board): `data.diagramKind`
-               // (`svg` | `mermaid`) and `data.diagramSource` on the node's data, `meta.title`. Free-floating, view only.
+               // (`svg` | `mermaid`) and `data.diagramSource` on the node's data, `meta.title`. Free-floating, view only. Its Regenerate button sends `/regenerate-diagram` (see that skill).
 DOMAIN_STORY   // A domain story (Domain Storytelling): `data.story` is a small JSON DSL — `actors`, `workObjects`, numbered
                // `sentences` ("who does what with which work object to whom"), optional `notes`/`groups`/`layout` — drawn by the app
                // and editable on the board; `meta.title`; `data.reference` = the event model chapter it is about. Free-floating.
@@ -43,6 +43,10 @@ COMIC          // Pinned multi-page comic (a `comic` chat snippet saved to the b
 REPORT         // Pinned report chart (a `report` chat snippet saved to the board): `meta.reportJson` (the snippet's JSON
                // as a string, without `kind`/`confirm`), `meta.title`. Free-floating, view only. To change it, send a
                // `node:changed` that sets `meta.reportJson` (the `/regenerate-report` skill does).
+PINNED_TABLE   // Pinned table (a `table` or `dataJourney` chat snippet saved to the board): `meta.tableJson` (the
+               // snippet's JSON as a string, without `kind`; a data journey is stored as its table), `meta.title`,
+               // `data.reference` = the chapter it is about. Free-floating, view only. To change it, send a
+               // `node:changed` that sets `meta.tableJson` (the `/regenerate-table` skill does).
 PDF            // A PDF pasted onto the board (Ctrl/Cmd+V of a PDF file, ≤ 2 MB): `meta.title` is the file name. The file
                // itself is a blob in the board's image storage under the node id (like an image, `images/<nodeId>`; a
                // `GET .../images/<nodeId>` returns the PDF bytes) — there is no text, field or data on the node.
