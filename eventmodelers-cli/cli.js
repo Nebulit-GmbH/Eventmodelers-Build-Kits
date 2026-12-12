@@ -178,6 +178,13 @@ const STACKS = {
     useShared: true,
     needsBoardId: true,
   },
+  'typescript-umadb-emmett': {
+    label: 'TypeScript / Emmett on UmaDB (Postgres read models)',
+    kitSubdir: 'build-kit',
+    kitDirName: '.build-kit',
+    useShared: true,
+    needsBoardId: true,
+  },
   supabase: {
     label: 'Supabase',
     kitSubdir: 'build-kit',

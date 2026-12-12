@@ -1,0 +1,43 @@
+{
+  "name": "project",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.18"
+  },
+  "scripts": {
+    "flyway:migrate": "dotenv -e .env -- flyway -baselineOnMigrate=true migrate",
+    "umadb": "umadb --listen 127.0.0.1:50051 --db-path ./.umadb-data",
+    "dev": "node --env-file-if-exists=.env --import tsx server.ts",
+    "build": "tsc --noEmit",
+    "start": "NODE_ENV=production node --env-file-if-exists=.env --import tsx server.ts",
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "run:checks": "node .build-kit/lib/check-commit-scope.cjs"
+  },
+  "dependencies": {
+    "@event-driven-io/emmett": "^0.42.5",
+    "@event-driven-io/emmett-expressjs": "^0.42.5",
+    "@umadb/emmett": "^0.1.0",
+    "cors": "^2.8.6",
+    "express": "^4.18.2",
+    "glob": "^11.0.3",
+    "knex": "^3.1.0",
+    "pg": "^8.17.2",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1",
+    "tsx": "^4.20.3",
+    "umadb": "^0.8.7"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^11.0.3",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22",
+    "@types/pg": "^8.11.10",
+    "@types/swagger-jsdoc": "^6.0.4",
+    "@types/swagger-ui-express": "^4.1.8",
+    "dotenv-cli": "^11.0.0",
+    "typescript": "^5.9"
+  }
+}
