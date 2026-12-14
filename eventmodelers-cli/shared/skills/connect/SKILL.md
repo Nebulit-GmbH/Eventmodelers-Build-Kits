@@ -52,7 +52,7 @@ If the four values are already resolved and verified earlier in this session —
 
 Good: "feat(user-prompt): Asked for a bike rental flow, so I opened a Rentals chapter with the pickup screen first." · "feat(comment): Anna said cancellation within 24h must be free, so the refund scenario has no fee." · "refactor(follow-up): Renamed customerId on the command, so the event and read model carry the same name." · "fix(agent-decision): The spec had no event to assert on, so I added one." · "chore(task): Slice build finished and tests pass."
 
-Not a reason: a title or description of the element ("Slice 4: pickup", "Zoo model slice 3", "Adds sessionId field") — that says what it *is*, not why you did it. The prefix alone is not enough either — the description must say why.
+Not a reason: a title or description of the element ("Slice 4: pickup", "Zoo model slice 3", "Adds sessionId field", "feat(user-prompt): Fact that a child was enrolled." — right prefix, but the description just names the event). A real why contains a cause: it says what was asked or seen and **so/because** that is why this element exists ("feat(user-prompt): Asked for a farm model with children, so the enrollment fact is the first event on the timeline.") — that says what it *is*, not why you did it. The prefix alone is not enough either — the description must say why.
 
 Every example call in the skills carries `"reason": "<type>(<origin>): <why>"` — replace it with a real one on **every** write, screens (`create_screen`, `render_screen`) and specs (`add_scenario`, `add_storyline`) included. Several elements of one request may share the same reason. The server accepts a write without one, but an agent never sends one without it. In a batch, every event states its own.
 
