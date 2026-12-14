@@ -44,7 +44,7 @@ This is the build trigger. Setting `InProgress` and building are one atomic step
 
 **Default: make a reasonable assumption and build the slice.** If a detail is unclear or missing (an example value, a field type, a status mapping, a referenced event that isn't modeled yet, ...), pick the most sensible interpretation from `slice.json`, its specifications and the surrounding model, build it, and record each assumption in one line as a code comment. Ambiguity alone is never a reason to stop. **Only if the slice literally cannot be built** — nothing runnable can be produced even with sensible assumptions — invoke `/request-feedback` with the specific question; it posts the question as a comment on the slice and marks it `Blocked`. That must be the absolute exception; a `Blocked` slice should mean "impossible without a human", never "the agent preferred to ask".
 
-1. Immediately claim the slice with the `claim_slice` MCP tool (`sliceId` = the payload's slice; pass `fromStatus` if this kit picks up from something other than `Planned`), or `POST .../slices/<sliceId>/claim` without MCP — see the `update-slice-status` skill. Do not set `InProgress` with `/update-slice-status`: that is not a claim, and two agents would both build the slice.
+1. Immediately claim the slice with the `claim_slice` MCP tool (`sliceId` = the payload's slice, `reason` = one short sentence on why you start it; pass `fromStatus` if this kit picks up from something other than `Planned`), or `POST .../slices/<sliceId>/claim` without MCP — see the `update-slice-status` skill. Do not set `InProgress` with `/update-slice-status`: that is not a claim, and two agents would both build the slice.
 
    **Claim conflict**: if the claim is refused (409 `SLICE_ALREADY_CLAIMED`), another agent already claimed it first — this is expected, not an error. Say so in your reply, drop this task without building, and continue the loop (the next task will naturally cover the next slice). Do not retry.
 
@@ -62,7 +62,7 @@ This is the build trigger. Setting `InProgress` and building are one atomic step
 
 6. If checks pass, commit all changes with message: `feat: [Slice Name]`.
 
-7. Call `/update-slice-status` to set the slice to `Done` on the board.
+7. Call `/update-slice-status` to set the slice to `Done` on the board, with a one-sentence `reason` saying what was built and verified.
 
 #### `InProgress`
 Another agent is already building this slice. Log it and skip — do not build.

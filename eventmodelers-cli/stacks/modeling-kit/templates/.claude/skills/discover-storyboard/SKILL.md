@@ -216,8 +216,10 @@ Discovered N screens across M flows:
 
 **Prefer MCP:**
 ```
-mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "x": 0, "y": 0 }
+mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "x": 0, "y": 0, "columns": <number of screens in this flow> }
 ```
+
+Size the chapter to the flow's screens — not the default 3, not extra (*Column hygiene* in the `timeline` skill).
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Step 5 — Create chapter".
 
@@ -354,7 +356,7 @@ After each screen: print one line, e.g.:
 
 ## Step 8 — Final report
 
-After all flows and screens are processed:
+After all flows and screens are processed, trim unused columns in every chapter you created (*Column hygiene* in the `timeline` skill), then:
 
 ```
 Discover Storyboard complete.

@@ -152,6 +152,8 @@ If no `timelineId` is provided, **create the chapter immediately** — before an
 mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "x": 0, "y": 0 }
 ```
 
+If the number of events is already known, pass it as `"columns": <N>` — the default of 3 is only right for exactly three (see *Column hygiene*).
+
 **Fallback (no MCP):** see `references/api-fallback.md` — "Create a new chapter".
 
 Extract `id` from the response → `CHAPTER_ID`. If this fails, stop and report the error.
@@ -381,6 +383,23 @@ Remove from local state and re-number remaining indexes.
 
 ---
 
+## Column hygiene — no spare columns
+
+A chapter ends with exactly the columns its elements use. An empty column is a defect, not slack: it shows as a bare `F1 … J4` strip next to the model and invites the next agent to "fill" it. This is the one place the rule lives; `storyboard`, `discover-storyboard` and the orchestrating skills point here.
+
+- **Size the chapter when you create it.** If the number of columns is known — events in a group, screens or slices in a flow, steps of a walkthrough — pass it: `create_chapter { "columns": <N> }`. The default is 3, which leaves spare columns the moment you place fewer. Never create columns "for later" or round up.
+- **Never add a column you have no element for.** Reuse an empty column first (Step 4a), then append only what you are about to fill.
+- **Remove a column as soon as you notice it is not needed** — an element was merged, dropped or moved out and its column is now empty.
+- **Trim before you finish.** At the end of any step that placed elements (wrap-up, final report), read the grid once — `get_node { "projection": "cells" }` — and find every column in which **no cell has a `nodeId`**, in any lane (screens, commands, events, read models and specs all count as occupied). Delete those columns in one call, one operation each, leaving at least one column:
+
+```
+mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "delete_column", "columnId": "<emptyColumnId>" }, …] }
+```
+
+  Never delete a column that holds any node. Say how many you trimmed in the report ("Trimmed 5 unused columns"), or nothing when there were none.
+
+---
+
 ## Step 5 — Wrapping up
 
 When the user signals the session is done (or stops asking questions), print a clean final summary:
@@ -396,6 +415,8 @@ Events (N total):
 
 Chapter ID: <CHAPTER_ID>
 ```
+
+Before printing it, trim unused columns (see *Column hygiene* above).
 
 No further questions. The board is already live and up to date.
 

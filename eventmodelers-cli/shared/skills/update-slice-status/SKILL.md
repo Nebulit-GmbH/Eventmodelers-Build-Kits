@@ -17,7 +17,7 @@ From `$ARGUMENTS`, extract:
 |-------|---------------|---------|
 | `sliceName` | the slice title to update (case-insensitive match) | **required** |
 | `newStatus` | the target status value | **required** |
-| `statusReason` | ONE sentence saying why the status changes | optional, but you **should** set it |
+| `reason` | ONE sentence saying why the status changes (max 200 characters) | optional for the API, but you **must** set it — every status change is audited with its why |
 
 Valid status values (case-sensitive):
 
@@ -36,12 +36,13 @@ Valid status values (case-sensitive):
 
 If `newStatus` is not one of these exact values, stop and tell the user the valid options.
 
-### Give a reason (optional, but you should)
+### Give a reason (always)
 
-`statusReason` is optional — a status change works without it — but whenever you change a status you **should** send one: **one sentence**, in plain words, saying *why* the status changes
+`reason` is optional for the API — a status change works without it — but every status change you make **must** carry one: **one sentence**, in plain words, saying *why* the status changes
 ("Backend built and tested, UI contract published.", "Blocked: the order total rule is unclear.", "Reviewed and approved by Anna.").
-It is stored next to `sliceStatus` in the SLICE_BORDER's meta and shown to people as an exclamation-mark icon in the planning view and on the slice header,
-so write it for a person who was not watching. Say what happened, not the status name again. For `Blocked`, also post a comment with the details (see `request-feedback`) and let `statusReason` be its short summary. Don't leave an old reason in place when the status changes — send a new one each time.
+It is stored on the board event of this transition (`board_events.reason`, so the history keeps the why of every status a slice went through, cut at 200 characters)
+and, as the latest one, next to `sliceStatus` in the SLICE_BORDER's meta (`statusReason`), where people see it as an exclamation-mark icon in the planning view and on the slice header,
+so write it for a person who was not watching. Say what happened, not the status name again. For `Blocked`, also post a comment with the details (see `request-feedback`) and let `reason` be its short summary. Don't leave an old reason in place when the status changes — send a new one each time.
 
 ---
 
@@ -77,13 +78,13 @@ Save the matched slice as:
 Prefer the MCP tool — it does the same `node:changed`/`sliceStatus` update in one call, no event envelope to hand-assemble:
 
 ```
-mcp__eventmodelers__update_slice_status { "boardId": "<BOARD_ID>", "sliceId": "<SLICE_NODE_ID>", "newStatus": "<newStatus>", "statusReason": "<one sentence: why>" }
+mcp__eventmodelers__update_slice_status { "boardId": "<BOARD_ID>", "sliceId": "<SLICE_NODE_ID>", "newStatus": "<newStatus>", "reason": "<one sentence: why>" }
 ```
 
 The tool also resolves the slice itself — pass `sliceTitle` (or `columnId`) instead of `sliceId` and the listing step above can be skipped entirely; an ambiguous title comes back with its candidates instead of a guess:
 
 ```
-mcp__eventmodelers__update_slice_status { "boardId": "<BOARD_ID>", "sliceTitle": "Place Order", "newStatus": "<newStatus>", "statusReason": "<one sentence: why>" }
+mcp__eventmodelers__update_slice_status { "boardId": "<BOARD_ID>", "sliceTitle": "Place Order", "newStatus": "<newStatus>", "reason": "<one sentence: why>" }
 ```
 
 A slice that is being *created* takes its status straight from `create_slice`/`create_slice_definition` (`status`) — don't create it and then call this.
@@ -99,6 +100,7 @@ curl -s -X POST "<BASE_URL>/api/org/<ORG_ID>/boards/<BOARD_ID>/nodes/events" \
     "id": "<new-random-uuid>",
     "eventType": "node:changed",
     "nodeId": "<SLICE_NODE_ID>",
+    "reason": "<one sentence: why>",
     "changedAttributes": ["sliceStatus", "statusReason"],
     "meta": {
       "type": "SLICE_BORDER",
@@ -115,10 +117,10 @@ Response: `{ "hashes": { "<eventId>": "<hash>" } }`
 Setting `InProgress` here is **not** a claim. The API treats a write of the status a slice already has as a silent no-op, so two agents that both read `Planned` and both write `InProgress` both "succeed" and both build the slice. To start work on a slice, claim it:
 
 ```
-mcp__eventmodelers__claim_slice { "boardId": "<BOARD_ID>", "sliceId": "<SLICE_NODE_ID>" }          # fromStatus defaults to Planned
+mcp__eventmodelers__claim_slice { "boardId": "<BOARD_ID>", "sliceId": "<SLICE_NODE_ID>", "reason": "<one sentence: why you start it>" }          # fromStatus defaults to Planned
 ```
 
-Fallback (no MCP): `POST <BASE_URL>/api/org/<ORG_ID>/boards/<BOARD_ID>/slices/<SLICE_NODE_ID>/claim` with body `{"fromStatus": "Planned"}` and the same headers as above.
+Fallback (no MCP): `POST <BASE_URL>/api/org/<ORG_ID>/boards/<BOARD_ID>/slices/<SLICE_NODE_ID>/claim` with body `{"fromStatus": "Planned", "reason": "<one sentence: why you start it>"}` and the same headers as above.
 
 If it fails with `409` / `SLICE_ALREADY_CLAIMED`, another agent got there first. This is **not** a broken call: report `ALREADY_IN_STATUS` (see Step 4), do not build the slice, do not retry, and move on to another slice.
 
@@ -131,7 +133,7 @@ Tell the user:
 - **Slice**: the title that was updated
 - **Previous status**: `CURRENT_STATUS`
 - **New status**: `newStatus`
-- **Reason**: `statusReason` (if set)
+- **Reason**: `reason`
 - **Node ID**: `SLICE_NODE_ID`
 - **Outcome**: `SUCCESS`, `ALREADY_IN_STATUS` (another agent got there first — see above), or `ERROR`
 - **Any errors**: raw API message if something failed for a reason other than `ALREADY_IN_STATUS`

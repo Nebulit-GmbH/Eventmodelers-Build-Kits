@@ -73,6 +73,8 @@ Two cheap projected calls (e.g. `outline` + `specs`) beat one full call when the
 | `x-causation-id` | Optional | Event causation tracing |
 | `x-correlation-id` | Optional | Correlation tracing |
 
+**Audit trail — `reason`.** Every node/edge event (`POST .../nodes/events`, `submit_node_events`) takes an optional `reason` field: one short sentence saying why the writer makes this change — what led to it, e.g. "The user asked in chat for a bike rental flow." — not a title or description of the element (max 200 characters, longer is cut, blank is ignored; the `connect` skill has the full rule). It is stored as `board_events.reason` next to `agent_id` (who) and `session_id` (which conversation) and comes back in `get_board_events` and a node's event history. It is per event, not per request, so each event of a batch states its own. **Any change can carry one:** every MCP write tool (`place_element`, `create_screen`, `create_slice`, `set_connection`, `add_column`, `delete_node`, `claim_slice`, `update_slice_status`, …) takes a top-level `reason` argument that is stamped on every board event the call writes, however deep in the server (`place_element` also takes one per create entry; an event's own `reason` wins over the call's). On REST, a JSON object body may carry `reason`, or send the `x-change-reason` header (agent tokens only; array bodies like `/nodes/events` carry it per event). `update_slice_status` also keeps it as the slice's `statusReason` (`statusReason` accepted as an alias). Agents always send one; the server does not require it, so a person's edit or an older client still works.
+
 - CORS allowed origins: `localhost:3000`, `localhost:3001`, `https://app.eventmodelers.ai`
 
 ---

@@ -37,6 +37,13 @@ If the four values are already resolved and verified earlier in this session —
 
 `TOKEN` (`x-token`), `BOARD_ID`, `ORG_ID`, `BASE_URL`; optional `AGENT_ID` (`x-agent-id`) and per-turn `CHAT_SESSION_ID` (`x-chat-session-id`, or `sessionId` on MCP writes). Board URLs: `<BASE_URL>/api/org/<ORG_ID>/boards/<BOARD_ID>/...`. Load `references/variables-and-headers.md` before writing curl calls.
 
+**Audit trail — every board write carries a `reason`.** Each node/edge event (`reason` on the event in `submit_node_events` / `POST .../nodes/events`) and every MCP write tool call (`create_screen`, `create_slice`, `place_element`, `set_connection`, `delete_node`, `claim_slice`, `update_slice_status`, …; top-level `reason` argument) takes a `reason`: **one short sentence saying why you are making this change** — what led you to it, in your own words. A teammate reading the board history should understand it without opening anything.
+
+- Good: "The user asked in chat for a bike rental flow." · "Anna's comment said cancellation within 24h must be free." · "The spec had no event to assert on, so I added one."
+- Not a reason: a title or description of the element — "Slice 4: pickup", "Result of Rename Todo Item", "Adds sessionId field". Those say what it *is*.
+
+Max 200 characters (longer is cut); summarize, never paste the prompt. The server accepts a write without one, but an agent never sends one without it. In a batch, every event states its own.
+
 ## Reading the board (Step 5) — cheapest read first
 
 Fetch once, index in memory. Default: `get_board_outline` for orientation; `get_nodes` with `projection: "line"` (names) or `"fields"` (field types/examples), scoped by `chapterId`/`nodeIds`. Full `meta` (HTML pages, descriptions, positions) only when the task is about screen HTML, descriptions or layout. A multi-node write is one `submit_node_events` call; mint ids once per turn. Load `references/read-discipline.md` for the decision table with costs, the slice-status note and id rules.

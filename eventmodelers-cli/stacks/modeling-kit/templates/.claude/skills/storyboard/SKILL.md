@@ -106,8 +106,10 @@ Keep all coordinates within bounds: gridX 0–50, gridY 0–40.
 **Prefer MCP:**
 
 ```
-mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "x": 0, "y": 0 }
+mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "x": 0, "y": 0, "columns": <number of screens> }
 ```
+
+The screens are planned in Step 2, so create exactly that many columns — not the default 3 and not extra. Rule: *Column hygiene* in the `timeline` skill.
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Step 3 — Create a chapter".
 
@@ -245,7 +247,7 @@ After the node and sketch succeed, mark the task for this screen as completed us
 
 ## Step 6 — Report back
 
-After all screens are done, summarise:
+First trim any unused columns (*Column hygiene* in the `timeline` skill), then summarise:
 - Chapter ID
 - Numbered list: screen title
 - Any errors (with status codes)

@@ -434,7 +434,7 @@ Include error and boundary conditions:
 - [ ] Each event can be traced back to a specific actor in the Role Catalog
 - [ ] No CRUD events (`UserUpdated`, `RecordDeleted`) — events describe business moments, not database operations
 - [ ] All known error and boundary conditions have corresponding events
-- [ ] No empty columns left in the timeline
+- [ ] No empty columns left in the timeline — trim them (*Column hygiene*, `timeline` skill) and size `create_chapter`'s `columns` to the event count
 - [ ] Events group into at least one recognizable business process flow
 - [ ] No overlapping event semantics — two events don't mean the same thing
 - [ ] Every event is placed into a **named chapter** — no event left in an untitled or default timeline

@@ -42,7 +42,7 @@ Inspect the `sliceStatus` in the payload:
 
 This is the build trigger. Setting `InProgress` and building are one atomic step:
 
-1. Immediately claim the slice with the `claim_slice` MCP tool (`sliceId` = the payload's slice; pass `fromStatus` if this kit picks up from something other than `Planned`), or `POST .../slices/<sliceId>/claim` without MCP — see the `update-slice-status` skill. Do not set `InProgress` with `/update-slice-status`: that is not a claim, and two agents would both build the slice.
+1. Immediately claim the slice with the `claim_slice` MCP tool (`sliceId` = the payload's slice, `reason` = one short sentence on why you start it; pass `fromStatus` if this kit picks up from something other than `Planned`), or `POST .../slices/<sliceId>/claim` without MCP — see the `update-slice-status` skill. Do not set `InProgress` with `/update-slice-status`: that is not a claim, and two agents would both build the slice.
 
    **Claim conflict**: if the claim is refused (409 `SLICE_ALREADY_CLAIMED`), another agent already claimed it first — this is expected, not an error. Say so in your reply, drop this task without building, and continue the loop (the next task will naturally cover the next slice). Do not retry.
 
@@ -80,7 +80,7 @@ This is the build trigger. Setting `InProgress` and building are one atomic step
 
 9. Call `/record-evidence` to write the implementation evidence (element → code mapping, files, specification → test mapping, seams, assumptions, commit) as a note into the slice's column on the board.
 
-10. Call `/update-slice-status` to set the slice to `Done` on the board.
+10. Call `/update-slice-status` to set the slice to `Done` on the board, with a one-sentence `reason` saying what was built and verified.
 
 #### `InProgress`
 Another agent is already building this slice. Log it and skip — do not build.
