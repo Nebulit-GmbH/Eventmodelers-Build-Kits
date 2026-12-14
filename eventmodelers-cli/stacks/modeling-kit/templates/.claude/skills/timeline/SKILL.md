@@ -149,7 +149,7 @@ If no `timelineId` is provided, **create the chapter immediately** — before an
 
 **Prefer MCP:**
 ```
-mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "x": 0, "y": 0 }
+mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "x": 0, "y": 0 }
 ```
 
 If the number of events is already known, pass it as `"columns": <N>` — the default of 3 is only right for exactly three (see *Column hygiene*).
@@ -233,7 +233,7 @@ emptyColumns = [columnId, ...]   // in column order, ready to reuse
 
 **Prefer MCP:**
 ```
-mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "delete_column", "columnId": "<columnId>" }] }
+mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "delete_column", "columnId": "<columnId>" }] }
 ```
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Delete a column".
@@ -283,7 +283,7 @@ Then create the EVENT node directly (place-element Steps 6–7).
 **Prefer MCP:**
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<event-uuid>",
     "eventType": "node:created",
@@ -303,7 +303,7 @@ mcp__eventmodelers__submit_node_events {
 
 **Prefer MCP:** this whole "find/create a column, compute the cell, place the node" sequence collapses into one call:
 ```
-mcp__eventmodelers__place_element { "boardId": "<BOARD_ID>", "timelineId": "<CHAPTER_ID>", "elements": [{ "elementType": "EVENT", "title": "<EventName>", "columnIndex": <index> }], "compact": true }
+mcp__eventmodelers__place_element { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<CHAPTER_ID>", "elements": [{ "elementType": "EVENT", "title": "<EventName>", "columnIndex": <index> }], "compact": true }
 ```
 Extract `nodeId` and `columnId` directly from the tool result.
 
@@ -338,7 +338,7 @@ Use `eventNodeId` from your local state. Send a `node:changed` event.
 **Prefer MCP:**
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<new-uuid>",
     "eventType": "node:changed",
@@ -363,7 +363,7 @@ Two steps — delete the node, then delete the column:
 
 **Prefer MCP:**
 ```
-mcp__eventmodelers__delete_node { "boardId": "<BOARD_ID>", "nodeIds": ["<eventNodeId>"] }
+mcp__eventmodelers__delete_node { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "nodeIds": ["<eventNodeId>"] }
 ```
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Delete an event node".
@@ -372,7 +372,7 @@ mcp__eventmodelers__delete_node { "boardId": "<BOARD_ID>", "nodeIds": ["<eventNo
 
 **Prefer MCP:**
 ```
-mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "delete_column", "columnId": "<columnId>" }] }
+mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "delete_column", "columnId": "<columnId>" }] }
 ```
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Delete a column".
@@ -393,7 +393,7 @@ A chapter ends with exactly the columns its elements use. An empty column is a d
 - **Trim before you finish.** At the end of any step that placed elements (wrap-up, final report), read the grid once — `get_node { "projection": "cells" }` — and find every column in which **no cell has a `nodeId`**, in any lane (screens, commands, events, read models and specs all count as occupied). Delete those columns in one call, one operation each, leaving at least one column:
 
 ```
-mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "delete_column", "columnId": "<emptyColumnId>" }, …] }
+mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "delete_column", "columnId": "<emptyColumnId>" }, …] }
 ```
 
   Never delete a column that holds any node. Say how many you trimmed in the report ("Trimmed 5 unused columns"), or nothing when there were none.

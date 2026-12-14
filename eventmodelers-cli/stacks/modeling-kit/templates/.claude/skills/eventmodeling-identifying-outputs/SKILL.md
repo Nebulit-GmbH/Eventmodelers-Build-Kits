@@ -240,7 +240,7 @@ Read models go in the `interaction` lane. For a **SCREEN**, the primary read mod
 - **AUTOMATION**: target `consumerColumnIndex - 1` (one column to the *left* of the automation) — never the automation's own column index, since it already holds the COMMAND the automation issues.
 ```
 mcp__eventmodelers__place_element {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "timelineId": "<CHAPTER_ID>",
   "elements": [{
     "elementType": "READMODEL",
@@ -253,7 +253,7 @@ mcp__eventmodelers__place_element {
 Then set `meta.fields` (with `mapping`/`generated`/`cardinality`) — and `meta.listElement: true` if this read model is list-shaped — on the returned node id:
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<event-uuid>", "eventType": "node:changed", "nodeId": "<returned-node-id>",
     "meta": {"type": "READMODEL", "title": "ActiveReservationView", "fields": [...]}
@@ -294,7 +294,7 @@ For each view screen S that queries this read model as its primary read model:
     → Place the READMODEL in column(S) itself (same column as S). No adjustment needed.
   If column(S)'s interaction row is already occupied:
     → Insert a new column immediately before column(S) and place the READMODEL there instead.
-    mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<TL>", "operations": [{ "op": "add_column", "beforeNodeId": "<S's node id>" }] }
+    mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<TL>", "operations": [{ "op": "add_column", "beforeNodeId": "<S's node id>" }] }
     (fallback, no MCP: POST /timelines/:tl/columns {"index": N} with N computed by hand),
     then node:changed to update any node whose cell needs to move.
   If the read model ends up more than one column away from S with nothing in between:
@@ -315,7 +315,7 @@ After `place-element` returns the READMODEL node ID, create the arrows that comp
    ```
    mcp__eventmodelers__get_node { "boardId": "<BOARD_ID>", "nodeId": "<CHAPTER_ID>", "projection": "cells" }
    # → read cells["<swimlaneRowId>-<columnId>"] for the occupying node id
-   mcp__eventmodelers__set_connection { "boardId": "<BOARD_ID>", "connections": [{ "source": "<eventNodeId>", "target": "<readmodelNodeId>", "action": "connect" }], "compact": true }
+   mcp__eventmodelers__set_connection { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "connections": [{ "source": "<eventNodeId>", "target": "<readmodelNodeId>", "action": "connect" }], "compact": true }
    ```
 
    **Fallback (no MCP):** see `references/api-fallback.md` — "Step 5h.1 — Wire EVENT → READMODEL".
@@ -324,7 +324,7 @@ After `place-element` returns the READMODEL node ID, create the arrows that comp
 
    **Prefer MCP:**
    ```
-   mcp__eventmodelers__set_connection { "boardId": "<BOARD_ID>", "connections": [{ "source": "<readmodelNodeId>", "target": "<screenNodeId>", "action": "connect" }], "compact": true }
+   mcp__eventmodelers__set_connection { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "connections": [{ "source": "<readmodelNodeId>", "target": "<screenNodeId>", "action": "connect" }], "compact": true }
    ```
 
    **Fallback (no MCP):** see `references/api-fallback.md` — "Step 5h.2 — Wire READMODEL → SCREEN".
@@ -335,7 +335,7 @@ After `place-element` returns the READMODEL node ID, create the arrows that comp
 
    **Prefer MCP:**
    ```
-   mcp__eventmodelers__set_connection { "boardId": "<BOARD_ID>", "connections": [{ "source": "<readmodelNodeId>", "target": "<automationNodeId>", "action": "connect" }], "compact": true }
+   mcp__eventmodelers__set_connection { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "connections": [{ "source": "<readmodelNodeId>", "target": "<automationNodeId>", "action": "connect" }], "compact": true }
    ```
 
    **Fallback (no MCP):** see `references/api-fallback.md` — "Step 5h.3 — Wire READMODEL → AUTOMATION".
