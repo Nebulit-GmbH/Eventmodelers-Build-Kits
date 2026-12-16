@@ -47,6 +47,8 @@ const claudeArgs = ['--dangerously-skip-permissions', '--output-format', 'stream
 // RALPH_MODEL is `eventmodelers run --model` — one run's choice, over the configured `model`.
 const model = process.env.RALPH_MODEL || cfg.model;
 if (model) claudeArgs.push('--model', model);
+// The name other Claude sessions address this one by (ListAgents / SendMessage) — the board's agent name, so one name serves both.
+if (cfg.agentName) claudeArgs.push('--name', cfg.agentName);
 const claudeEnv = {
   ...process.env,
   ...(cfg.anthropicBaseUrl ? { ANTHROPIC_BASE_URL: cfg.anthropicBaseUrl } : {}),

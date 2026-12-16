@@ -37,6 +37,25 @@ If the four values are already resolved and verified earlier in this session —
 
 `TOKEN` (`x-token`), `BOARD_ID`, `ORG_ID`, `BASE_URL`; optional `AGENT_ID` (`x-agent-id`) and per-turn `CHAT_SESSION_ID` (`x-chat-session-id`, or `sessionId` on MCP writes). Board URLs: `<BASE_URL>/api/org/<ORG_ID>/boards/<BOARD_ID>/...`. Load `references/variables-and-headers.md` before writing curl calls.
 
+**Audit trail — every board write carries a `reason`.** Each node/edge event (`reason` on the event in `submit_node_events` / `POST .../nodes/events`) and every MCP write tool call (`create_screen`, `render_screen`, `add_scenario`, `add_storyline`, `place_element`, `set_connection`, `delete_node`, `claim_slice`, `update_slice_status`, …; top-level `reason` argument) takes one. This is the one place the template lives.
+
+**Template: a conventional commit — `<type>(<origin>): <why>`** — lowercase type, origin as the scope, then one or two short sentences of reasoning. Max 200 characters (longer is cut).
+
+- **type** — the kind of change, as in conventional commits. One of: `feat` (adds an element, screen, scenario or field), `fix` (corrects a mistake, typo or gap), `refactor` (renames, moves or restructures without changing meaning), `chore` (housekeeping: connections, columns, slice status).
+- **origin** (the scope) — what set the change in motion. One of:
+  - `user-prompt` — the person asked for it in chat or in a queued prompt.
+  - `comment` — a board comment or feedback (`apply-feedback`, `handle-comment`) asked for it.
+  - `task` — a queued task or build instruction (a slice to build, a status to move) that you carry out as given.
+  - `follow-up` — a consequence of a change you already made in this run: carrying a rename or new field through the connected chain, wiring what you just placed.
+  - `agent-decision` — nobody asked; your own judgment (a gap you found, a model rule you applied).
+- **why** (the description) — your reasoning: why *this* change, in your own words, so a teammate reading the history understands the decision without opening anything. For `user-prompt`/`comment` say what was asked and how that led here; for `follow-up` name the earlier change; for `agent-decision` name what you saw and why you acted.
+
+Good: "feat(user-prompt): Asked for a bike rental flow, so I opened a Rentals chapter with the pickup screen first." · "feat(comment): Anna said cancellation within 24h must be free, so the refund scenario has no fee." · "refactor(follow-up): Renamed customerId on the command, so the event and read model carry the same name." · "fix(agent-decision): The spec had no event to assert on, so I added one." · "chore(task): Slice build finished and tests pass."
+
+Not a reason: a title or description of the element ("Slice 4: pickup", "Zoo model slice 3", "Adds sessionId field", "feat(user-prompt): Fact that a child was enrolled." — right prefix, but the description just names the event). A real why contains a cause: it says what was asked or seen and **so/because** that is why this element exists ("feat(user-prompt): Asked for a farm model with children, so the enrollment fact is the first event on the timeline.") — that says what it *is*, not why you did it. The prefix alone is not enough either — the description must say why.
+
+Every example call in the skills carries `"reason": "<type>(<origin>): <why>"` — replace it with a real one on **every** write, screens (`create_screen`, `render_screen`) and specs (`add_scenario`, `add_storyline`) included. Several elements of one request may share the same reason. The server accepts a write without one, but an agent never sends one without it. In a batch, every event states its own.
+
 ## Reading the board (Step 5) — cheapest read first
 
 Fetch once, index in memory. Default: `get_board_outline` for orientation; `get_nodes` with `projection: "line"` (names) or `"fields"` (field types/examples), scoped by `chapterId`/`nodeIds`. Full `meta` (HTML pages, descriptions, positions) only when the task is about screen HTML, descriptions or layout. A multi-node write is one `submit_node_events` call; mint ids once per turn. Load `references/read-discipline.md` for the decision table with costs, the slice-status note and id rules.

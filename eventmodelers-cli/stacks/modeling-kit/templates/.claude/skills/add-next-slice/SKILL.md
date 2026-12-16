@@ -43,7 +43,7 @@ If, after looking at the existing slices, it's genuinely unclear which of severa
 ## Step 2: Create the slice
 
 ```
-mcp__eventmodelers__create_slice { "boardId": "<BOARD_ID>", "timelineId": "<TL>", "type": "state-change", "nodes": {"interaction": {"title": "CancelReservation"}} }
+mcp__eventmodelers__create_slice { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<TL>", "type": "state-change", "nodes": {"interaction": {"title": "CancelReservation"}} }
 ```
 
 Pick `type` based on what you decided in Step 1 — `state-change` for a new command, `state-view` for a new read model, `automation` for a new automation. Always pass `nodes.interaction.title` as the command/read model/automation name you decided on in Step 1 — per the Core Concept above, the slice is *named after that element*, and the backend only derives the slice title from this field; omitting it produces a useless generic "State Change"/"State View"/"Automation" label instead. This also creates the slice's `SLICE_BORDER` automatically — no separate `create_slice_definition` call needed.

@@ -137,6 +137,10 @@ Before wiring any of the five forward-only pairs, verify that `column(source) �
 
 Screens placed during Step 3 (Storyboarding) are provisional positions. Steps 4 and 5 may need to move them to align with the commands or read models placed later.
 
+### No spare columns
+
+Every chapter ends with exactly the columns its elements use — an empty column is a defect. Size a new chapter with `create_chapter`'s `columns` when the count is known, never add a column you have no element for, delete a column as soon as it empties, and trim any leftovers at the end of each step. The full rule and the trim call live in *Column hygiene* in the `timeline` skill; do not restate it in the step skills, point to it.
+
 ### Column insertion
 Use `update_chapter`'s `add_column` operation with `{"index": N}` to insert a column at a specific position (shifts existing columns right) — or, when the insertion point is "immediately before/after a node already on the board" rather than a numeric position you'd otherwise have to compute, pass `beforeNodeId`/`afterNodeId` instead and let the tool resolve the index itself. Do not use no position at all (append) when placing read models or view screens — always target the correct position.
 
@@ -373,7 +377,7 @@ Invoke `eventmodeling-checking-completeness`.
 **Input**: Full model — events, commands, read models, scenarios, Role Catalog.
 **Output to carry forward**: Field traceability matrix confirming every field
 has an origin and a destination. List of any gaps found.
-**Gate**: All gaps resolved or explicitly accepted before proceeding.
+**Gate**: All gaps resolved or explicitly accepted before proceeding. No chapter has an empty column left (*Column hygiene*, `timeline` skill).
 
 ---
 

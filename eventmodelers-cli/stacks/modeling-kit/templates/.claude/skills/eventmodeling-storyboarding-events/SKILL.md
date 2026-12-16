@@ -195,7 +195,7 @@ Every screen node requires rendered content. **HTML_SCREEN (via the `html-screen
 **Prefer MCP:**
 ```
 mcp__eventmodelers__create_screen {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "screens": [{
     "contentType": "html",
     "nodeId": "<node-uuid>",
@@ -224,7 +224,7 @@ Design the page(s) as real HTML/CSS, following the `html-screen` skill's guidanc
 **Prefer MCP:**
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<event-uuid>",
     "eventType": "node:created",

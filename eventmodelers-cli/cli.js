@@ -178,6 +178,13 @@ const STACKS = {
     useShared: true,
     needsBoardId: true,
   },
+  'typescript-umadb-emmett': {
+    label: 'TypeScript / Emmett on UmaDB (Postgres read models)',
+    kitSubdir: 'build-kit',
+    kitDirName: '.build-kit',
+    useShared: true,
+    needsBoardId: true,
+  },
   supabase: {
     label: 'Supabase',
     kitSubdir: 'build-kit',
@@ -2444,6 +2451,8 @@ async function runModeling(kitDir, projectDir, { codeDir = null, verbose = false
   }
   const claudeArgs = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...permissions.args];
   if (cfg.model) claudeArgs.push('--model', cfg.model);
+  // The name other Claude sessions address this one by (ListAgents / SendMessage) — the board's agent name, so one name serves both.
+  if (cfg.agentName) claudeArgs.push('--name', cfg.agentName);
   // The global install runs in ~/.eventmodelers/kit, away from the code base the person started
   // the agent in — hand that directory over so code-reading skills (detect-model-drift)
   // can still see it.

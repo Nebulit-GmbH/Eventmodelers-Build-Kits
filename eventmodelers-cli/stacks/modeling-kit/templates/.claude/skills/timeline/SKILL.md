@@ -149,8 +149,10 @@ If no `timelineId` is provided, **create the chapter immediately** — before an
 
 **Prefer MCP:**
 ```
-mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "x": 0, "y": 0 }
+mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "x": 0, "y": 0 }
 ```
+
+If the number of events is already known, pass it as `"columns": <N>` — the default of 3 is only right for exactly three (see *Column hygiene*).
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Create a new chapter".
 
@@ -231,7 +233,7 @@ emptyColumns = [columnId, ...]   // in column order, ready to reuse
 
 **Prefer MCP:**
 ```
-mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "delete_column", "columnId": "<columnId>" }] }
+mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "delete_column", "columnId": "<columnId>" }] }
 ```
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Delete a column".
@@ -281,7 +283,7 @@ Then create the EVENT node directly (place-element Steps 6–7).
 **Prefer MCP:**
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<event-uuid>",
     "eventType": "node:created",
@@ -301,7 +303,7 @@ mcp__eventmodelers__submit_node_events {
 
 **Prefer MCP:** this whole "find/create a column, compute the cell, place the node" sequence collapses into one call:
 ```
-mcp__eventmodelers__place_element { "boardId": "<BOARD_ID>", "timelineId": "<CHAPTER_ID>", "elements": [{ "elementType": "EVENT", "title": "<EventName>", "columnIndex": <index> }], "compact": true }
+mcp__eventmodelers__place_element { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<CHAPTER_ID>", "elements": [{ "elementType": "EVENT", "title": "<EventName>", "columnIndex": <index> }], "compact": true }
 ```
 Extract `nodeId` and `columnId` directly from the tool result.
 
@@ -336,7 +338,7 @@ Use `eventNodeId` from your local state. Send a `node:changed` event.
 **Prefer MCP:**
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<new-uuid>",
     "eventType": "node:changed",
@@ -361,7 +363,7 @@ Two steps — delete the node, then delete the column:
 
 **Prefer MCP:**
 ```
-mcp__eventmodelers__delete_node { "boardId": "<BOARD_ID>", "nodeIds": ["<eventNodeId>"] }
+mcp__eventmodelers__delete_node { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "nodeIds": ["<eventNodeId>"] }
 ```
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Delete an event node".
@@ -370,7 +372,7 @@ mcp__eventmodelers__delete_node { "boardId": "<BOARD_ID>", "nodeIds": ["<eventNo
 
 **Prefer MCP:**
 ```
-mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "delete_column", "columnId": "<columnId>" }] }
+mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "delete_column", "columnId": "<columnId>" }] }
 ```
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Delete a column".
@@ -378,6 +380,23 @@ mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<CH
 If `columnId` is not in local state, fetch the chapter node (`mcp__eventmodelers__get_node { "boardId": "<BOARD_ID>", "nodeId": "<CHAPTER_ID>", "projection": "cells" }`, or the curl fallback above), scan `cells` for the cell where `nodeId === eventNodeId`, and use that cell's `colId`.
 
 Remove from local state and re-number remaining indexes.
+
+---
+
+## Column hygiene — no spare columns
+
+A chapter ends with exactly the columns its elements use. An empty column is a defect, not slack: it shows as a bare `F1 … J4` strip next to the model and invites the next agent to "fill" it. This is the one place the rule lives; `storyboard`, `discover-storyboard` and the orchestrating skills point here.
+
+- **Size the chapter when you create it.** If the number of columns is known — events in a group, screens or slices in a flow, steps of a walkthrough — pass it: `create_chapter { "columns": <N> }`. The default is 3, which leaves spare columns the moment you place fewer. Never create columns "for later" or round up.
+- **Never add a column you have no element for.** Reuse an empty column first (Step 4a), then append only what you are about to fill.
+- **Remove a column as soon as you notice it is not needed** — an element was merged, dropped or moved out and its column is now empty.
+- **Trim before you finish.** At the end of any step that placed elements (wrap-up, final report), read the grid once — `get_node { "projection": "cells" }` — and find every column in which **no cell has a `nodeId`**, in any lane (screens, commands, events, read models and specs all count as occupied). Delete those columns in one call, one operation each, leaving at least one column:
+
+```
+mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "delete_column", "columnId": "<emptyColumnId>" }, …] }
+```
+
+  Never delete a column that holds any node. Say how many you trimmed in the report ("Trimmed 5 unused columns"), or nothing when there were none.
 
 ---
 
@@ -396,6 +415,8 @@ Events (N total):
 
 Chapter ID: <CHAPTER_ID>
 ```
+
+Before printing it, trim unused columns (see *Column hygiene* above).
 
 No further questions. The board is already live and up to date.
 

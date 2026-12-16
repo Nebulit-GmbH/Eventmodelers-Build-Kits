@@ -464,7 +464,7 @@ Group all scenarios for the same column and post them as an array. The SCENARIO 
 **Prefer MCP:**
 ```
 mcp__eventmodelers__add_scenario {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "timelineId": "<TL>",
   "columnId": "<COL>",
   "scenarios": [...scenario objects, same shape as below...],

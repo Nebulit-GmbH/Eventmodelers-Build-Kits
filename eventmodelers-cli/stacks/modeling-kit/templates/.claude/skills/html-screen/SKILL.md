@@ -108,7 +108,7 @@ Set both halves in one `node:changed` call (or immediately paired calls) so the 
 
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<event-uuid>", "eventType": "node:changed", "nodeId": "<NODE_ID>",
     "meta": {
@@ -135,7 +135,7 @@ Pick a fresh, short random suffix for each mark id (`em-` + a few random alphanu
 
 ```
 mcp__eventmodelers__render_screen {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "nodeId": "<NODE_ID>",
   "pages": ["<div>...</div>", "<div>...</div>"]
 }
@@ -149,7 +149,7 @@ mcp__eventmodelers__render_screen {
 
 ```
 mcp__eventmodelers__create_screen {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "screens": [{
     "contentType": "html",
     "nodeId": "<generated-uuid>",
@@ -179,7 +179,7 @@ Set `cardinality` too (`"Single"` unless the field is a repeated/list value), th
 **Prefer MCP:**
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<event-uuid>", "eventType": "node:changed", "nodeId": "<NODE_ID>",
     "changedAttributes": ["meta.fields"],

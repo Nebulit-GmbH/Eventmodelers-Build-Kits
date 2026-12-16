@@ -17,6 +17,8 @@ Submit a prompt for a board timeline. Auth: Supabase JWT (`Authorization: Bearer
   comment_id?: string
   priority?: boolean          // default false
   hidden?: boolean            // default false — agent-only task, never returned to a client
+  agent_id?: string           // address it to one agent (uuid) — see "Addressing an agent" below
+  agent_name?: string         // …or by the name the agent shows on the board; agent_id wins when both are sent
   context?: {                 // optional canvas-selection context for the agent to use
     selectedCell?: object | null
     selectedNodes?: string[]  // every element selected when the prompt was sent
@@ -54,6 +56,8 @@ so it never shows up in the user's prompt list.
 Claim the next pending (`ADDED`) prompt for a board — atomically flips it to `CLAIMED` and returns it. This is what a running modeling agent's warm loop polls. Auth: `x-token` **and** a Supabase JWT (`Authorization: Bearer`) together.
 
 Send `x-agent-id` here too: a prompt the user addressed to one preferred agent (`prompts.agent_id`) is only ever handed to the agent claiming with that id, and a caller without the header claims untargeted prompts only. Addressing one is `POST /api/org/:orgId/prompts` with `agent_id: "<uuid>"` — the board's prompts panel does it when someone stars an agent.
+
+**Addressing an agent by name.** `agent_name` (REST) and the `agent` argument of the MCP tool `create_prompt` take the name the agent shows on the board — `eventmodelers run --name`, else `<repo> (modeling)` / `<repo> (build)` — and resolve it to that agent's id. It must match exactly one agent live on the board (heartbeat younger than 45s); otherwise the call is refused — `404 AGENT_NOT_FOUND` (none) or `400 AGENT_NAME_AMBIGUOUS` (several, e.g. two agents in one repo) — and the error deliberately names no other agent — a caller only learns whether the name it already knew resolves (a caller that has to discover agents goes through the board's agent list, not this error). An id is taken as given, live or not (the prompt waits for a restarting agent). This is how a coding agent that only has the MCP tools hands a model change to the modeling agent: `create_prompt {boardId, text, timelineId, agent: "cart-service (modeling)"}`. Without `agent`, `create_prompt` addresses the caller itself.
 
 Note what this endpoint does *not* do: an agent that sends its id still gets every untargeted prompt on top of its own. A caller that wants only what was addressed to it has to hand the rest back itself (`POST /prompts/:id/status` with `status: 'ADDED'`), which is what `eventmodelers run --exclusive` does.
 

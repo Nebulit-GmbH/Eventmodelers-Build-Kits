@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { readEvents } from '../shared/build-kit/lib/slice-events.js';
 import { fold } from '../shared/build-kit/lib/slice-state.js';
 import { blockStuckSlice } from '../shared/build-kit/lib/ralph.js';
+import { observeBoard } from '../shared/build-kit/lib/slice-projection.js';
 import { quiet, tempKit } from './helpers.js';
 
 // An auto-blocked slice is a `blocked` event; the files the agent reads are its projection.
@@ -54,4 +55,20 @@ test('without a board it blocks locally, and the reason lives on the event — n
   assert.equal(existsSync(join(dirname(kit), 'progress.txt')), false);
   assert.equal(existsSync(join(kit, 'events.log')), true);
   assert.match(fold(readEvents(kit)).slices.s1.blocked.reason, /Auto-blocked/);
+});
+
+test('after the Blocked push succeeds the board is noted as Blocked, so moving it back to Planned is observed', async (t) => {
+  quiet(t);
+  const kit = kitWithSlice(t);
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });
+  t.after(() => { globalThis.fetch = realFetch; });
+  const cfg = { baseUrl: 'http://x', organizationId: 'o', boardId: 'b', token: 't' };
+  await blockStuckSlice(kit, cfg, true, planned, 5);
+  assert.equal(fold(readEvents(kit)).slices.s1.lastBoardStatus, 'Blocked');
+  // The modeling agent puts it back to Planned: that must be a change, and lift the block.
+  observeBoard(kit, [{ id: 's1', status: 'Planned' }], {});
+  const s = fold(readEvents(kit)).slices.s1;
+  assert.equal(s.status, 'Planned');
+  assert.equal(s.blocked, null);
 });

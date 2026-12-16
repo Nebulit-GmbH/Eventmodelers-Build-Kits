@@ -42,7 +42,7 @@ Use `BOARD_ID` and `BASE_URL` from the `connect` skill. If a `boardId` argument 
 
 ```
 mcp__eventmodelers__place_element {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "timelineId": "<TIMELINE_ID>",
   "elements": [{
     "elementType": "<COMMAND|READMODEL|EVENT>",
@@ -132,7 +132,7 @@ After resolving `columnId` (from step 3, or from step 5 if a new column was just
 
 ```
 mcp__eventmodelers__add_scenario {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "timelineId": "<TL>",
   "columnId": "<COL>",
   "scenarios": [ /* same scenario objects as the curl body below */ ],
@@ -184,7 +184,7 @@ Only run this when position was omitted (append mode).
 **Prefer MCP:**
 
 ```
-mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<TIMELINE_ID>", "operations": [{ "op": "add_column" }] }
+mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<TIMELINE_ID>", "operations": [{ "op": "add_column" }] }
 ```
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Step 5 — Create a column when appending".
@@ -243,7 +243,7 @@ Use this REST call (see the curl fallback below) when you don't already have a f
 **Prefer MCP** — pass `afterNodeId` set to the occupying node's id (found in Step 6's cell-occupancy check) and let the tool resolve the index itself, instead of computing `currentColumnIndex + 1` by hand:
 
 ```
-mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<TIMELINE_ID>", "operations": [{ "op": "add_column", "afterNodeId": "<occupyingNodeId>" }] }
+mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<TIMELINE_ID>", "operations": [{ "op": "add_column", "afterNodeId": "<occupyingNodeId>" }] }
 ```
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Step 6 — Insert a column at a specific index" (no relative-insertion equivalent over REST; the index is computed by hand).
@@ -259,7 +259,7 @@ If no matching row is found, stop and report the error — the timeline may be m
 Instead, create a **linked copy**. `link_element` places it for you — pass the timeline (and optionally the column/lane) instead of an already-placed `targetNodeId`, and it creates the copy with the origin's type and title and links it in the same call:
 
 ```
-mcp__eventmodelers__link_element { "boardId": "<BOARD_ID>", "nodeId": "<origin-node-id>", "timelineId": "<TIMELINE_ID>", "columnIndex": 4 }
+mcp__eventmodelers__link_element { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "nodeId": "<origin-node-id>", "timelineId": "<TIMELINE_ID>", "columnIndex": 4 }
 ```
 
 (If the copy already exists — e.g. it was placed by an earlier step — pass `targetNodeId: "<existing-node-id>"` instead.)
@@ -280,7 +280,7 @@ mcp__eventmodelers__link_element { "boardId": "<BOARD_ID>", "nodeId": "<origin-n
 
 ```
 mcp__eventmodelers__create_screen {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "screens": [{
     "contentType": "html",
     "nodeId": "<node-uuid>",
@@ -301,7 +301,7 @@ mcp__eventmodelers__create_screen {
 
 ```
 mcp__eventmodelers__create_screen {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "screens": [{
     "contentType": "sketch",
     "nodeId": "<node-uuid>",
@@ -330,7 +330,7 @@ This step applies to `SCREEN` (view/output conflict case), `AUTOMATION`, `SCENAR
 
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<event-uuid>",
     "eventType": "node:created",
@@ -352,7 +352,7 @@ mcp__eventmodelers__submit_node_events {
 
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<event-uuid>",
     "eventType": "node:created",
@@ -391,7 +391,7 @@ Take the inbound edges (`target === COMMAND_NODE_ID`) and resolve their source t
 - **2 or more** → keep the edge whose source sits in the COMMAND's own column (the deliberate, same-slice issuer) and remove every other one:
 
 ```
-mcp__eventmodelers__set_connection { "boardId": "<BOARD_ID>", "connections": [{ "source": "<extra-issuer-node-id>", "target": "<COMMAND_NODE_ID>", "action": "remove" }], "compact": true }
+mcp__eventmodelers__set_connection { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "connections": [{ "source": "<extra-issuer-node-id>", "target": "<COMMAND_NODE_ID>", "action": "remove" }], "compact": true }
 ```
 
 If it's not clear which edge is the deliberate one (e.g. neither source sits in the COMMAND's own column), do not guess — leave both edges and post a comment on the COMMAND node via `handle-comment` instead, describing the ambiguity.
@@ -422,4 +422,4 @@ Timeline: <timelineId>
 
 ## Example — place an EVENT via curl
 
-A full worked example (add column → fetch chapter → create node) placing an EVENT called "Order Placed" at the end of a timeline lives in `references/api-fallback.md`'s "Full worked example" section. With MCP connected, the same result is one call: `mcp__eventmodelers__place_element { "boardId": "<BOARD_ID>", "timelineId": "<TIMELINE_ID>", "elements": [{ "elementType": "EVENT", "title": "Order Placed" }], "compact": true }` (see "Prefer MCP" above).
+A full worked example (add column → fetch chapter → create node) placing an EVENT called "Order Placed" at the end of a timeline lives in `references/api-fallback.md`'s "Full worked example" section. With MCP connected, the same result is one call: `mcp__eventmodelers__place_element { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<TIMELINE_ID>", "elements": [{ "elementType": "EVENT", "title": "Order Placed" }], "compact": true }` (see "Prefer MCP" above).

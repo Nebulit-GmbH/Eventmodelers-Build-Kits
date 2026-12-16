@@ -106,8 +106,10 @@ Keep all coordinates within bounds: gridX 0–50, gridY 0–40.
 **Prefer MCP:**
 
 ```
-mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "x": 0, "y": 0 }
+mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "x": 0, "y": 0, "columns": <number of screens> }
 ```
+
+The screens are planned in Step 2, so create exactly that many columns — not the default 3 and not extra. Rule: *Column hygiene* in the `timeline` skill.
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Step 3 — Create a chapter".
 
@@ -140,7 +142,7 @@ Build an **empty-column queue**: for each column (in order), compute `actorCellI
 
 Process screens **one at a time**. Do not start the next screen until the current one is fully complete (node created + sketch rendered).
 
-**Before starting the loop**, if the empty-column queue (Step 4) has fewer entries than N screens, create the shortfall in one call — `mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "add_column", "count": <N - queue.length> }] }` returns `results[0].columnIds: [...]` — and push each new column onto the queue, rather than calling `add_column` once per screen inside Step 5a whenever the queue runs dry.
+**Before starting the loop**, if the empty-column queue (Step 4) has fewer entries than N screens, create the shortfall in one call — `mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "add_column", "count": <N - queue.length> }] }` returns `results[0].columnIds: [...]` — and push each new column onto the queue, rather than calling `add_column` once per screen inside Step 5a whenever the queue runs dry.
 
 **You have ONE chapter (`CHAPTER_ID`). All screens go into this same chapter. Do NOT call the chapter creation endpoint again inside this loop.**
 
@@ -155,7 +157,7 @@ Only SCREEN nodes are created. COMMAND and EVENT nodes are not created.
 **Prefer MCP:**
 
 ```
-mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "add_column" }] }
+mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "add_column" }] }
 ```
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Step 5a — Add a column".
@@ -178,7 +180,7 @@ Build the payload, then send a single call that creates the screen node, places 
 
 ```
 mcp__eventmodelers__create_screen {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "screens": [{
     "contentType": "html",
     "nodeId": "<SCREEN_NODE_ID>",
@@ -199,7 +201,7 @@ mcp__eventmodelers__create_screen {
 
 ```
 mcp__eventmodelers__create_screen {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "screens": [{
     "contentType": "sketch",
     "nodeId": "<SCREEN_NODE_ID>",
@@ -225,7 +227,7 @@ Name the read model even if it doesn't exist as a board node yet — this skill 
 **Prefer MCP:**
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<event-uuid>", "eventType": "node:changed", "nodeId": "<SCREEN_NODE_ID>",
     "changedAttributes": ["meta.fields"],
@@ -245,7 +247,7 @@ After the node and sketch succeed, mark the task for this screen as completed us
 
 ## Step 6 — Report back
 
-After all screens are done, summarise:
+First trim any unused columns (*Column hygiene* in the `timeline` skill), then summarise:
 - Chapter ID
 - Numbered list: screen title
 - Any errors (with status codes)

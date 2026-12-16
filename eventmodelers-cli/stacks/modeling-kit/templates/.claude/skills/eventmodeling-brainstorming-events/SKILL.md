@@ -101,7 +101,7 @@ For each group, create a chapter on the board **before placing any events**. Reu
 
 **Prefer MCP — create a chapter:**
 ```
-mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "columns": <numberOfEventsInGroup> }
+mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "columns": <numberOfEventsInGroup> }
 ```
 (`x`/`y` are optional — see the vertical-stacking note below. `columns` is optional too — the group's event count is already known at this point, so pass it here to create the chapter with exactly the columns this group needs, instead of the default 3 plus a follow-up `update_chapter` `add_column` batch. Response includes the new `timelineId` and `columnIds` — one id per column, left to right, ready to use directly in Step A below.)
 
@@ -112,7 +112,7 @@ mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "columns": <number
 **Prefer MCP:**
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<uuid>",
     "eventType": "node:changed",
@@ -130,7 +130,7 @@ Omit `x`/`y` on `create_chapter`: the backend stacks the new chapter below the l
 
 **Prefer MCP:**
 ```
-mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<TL>", "operations": [{ "op": "move", "x": 0, "y": <y> }] }
+mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<TL>", "operations": [{ "op": "move", "x": 0, "y": <y> }] }
 ```
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Timeline Discovery — Step 2: Reposition an existing chapter".
@@ -181,7 +181,7 @@ When a chapter is available, place each event directly into it. **Include `cellI
 
 **Prefer MCP:**
 ```
-mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "add_column", "count": <numberOfEvents> }] }
+mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "add_column", "count": <numberOfEvents> }] }
 # → { "results": [{ "op": "add_column", "columnId": "<firstColUuid>", "index": <n>, "totalColumns": <n>, "columnIds": ["<col1>", "<col2>", ...] }] }
 ```
 Use `results[0].columnIds[i]` for the i-th event in Step C below. (Omit `count`, or pass `1`, for a single event — `columnIds` is only present when `count > 1`.)
@@ -204,7 +204,7 @@ mcp__eventmodelers__get_node { "boardId": "<BOARD_ID>", "nodeId": "<CHAPTER_ID>"
 **Prefer MCP** — pass the same shape to `submit_node_events` (`events` is a tool arg, not a `-d` body):
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<event-uuid>",
     "eventType": "node:created",
@@ -434,7 +434,7 @@ Include error and boundary conditions:
 - [ ] Each event can be traced back to a specific actor in the Role Catalog
 - [ ] No CRUD events (`UserUpdated`, `RecordDeleted`) — events describe business moments, not database operations
 - [ ] All known error and boundary conditions have corresponding events
-- [ ] No empty columns left in the timeline
+- [ ] No empty columns left in the timeline — trim them (*Column hygiene*, `timeline` skill) and size `create_chapter`'s `columns` to the event count
 - [ ] Events group into at least one recognizable business process flow
 - [ ] No overlapping event semantics — two events don't mean the same thing
 - [ ] Every event is placed into a **named chapter** — no event left in an untitled or default timeline

@@ -16,6 +16,7 @@ Running without `--stack` shows an arrow-key picker. Or go straight to a stack:
 
 ```bash
 npx @eventmodelers/cli init --stack node            # Node.js / TypeScript
+npx @eventmodelers/cli init --stack typescript-umadb-emmett  # TypeScript / Emmett on UmaDB (Postgres read models)
 npx @eventmodelers/cli init --stack supabase         # Supabase
 npx @eventmodelers/cli init --stack cloudflare-d1    # Cloudflare Workers + D1 (TypeScript, Emmett, Pongo, Hono)
 npx @eventmodelers/cli init --stack axon             # Axon Framework (Java/Kotlin)
@@ -101,7 +102,7 @@ your-project/
 └── CLAUDE.md                      ← agent instructions
 ```
 
-The seven backend stacks (`node`, `supabase`, `cloudflare-d1`, `axon`, `opencqrs`, `umadb`, `kurrent`) also scaffold a real project skeleton into your project root (`templates/root/`) — source layout, build files, migrations, etc.
+The eight backend stacks (`node`, `typescript-umadb-emmett`, `supabase`, `cloudflare-d1`, `axon`, `opencqrs`, `umadb`, `kurrent`) also scaffold a real project skeleton into your project root (`templates/root/`) — source layout, build files, migrations, etc.
 
 `cloudflare-d1` scaffolds a Cloudflare Worker: Emmett stores the events in D1, Pongo read models live in the same database (updated in the append's transaction, so there are no SQL migrations), and Hono routes the API. It runs locally with no Docker and no Cloudflare account — `pnpm install && pnpm dev` (npm works too) serves it on a local D1 database, and its `pnpm-workspace.yaml` only installs package versions at least 3 days old. Workers cannot discover files or keep a poller running, so each slice registers itself in `src/common/slices.ts` (and `src/common/eventStore.ts` for read models), and automation reactors are drained from their checkpoints by a Cron Trigger every minute or on demand via `POST /_system/processors`. See the scaffolded `README.md`.
 
@@ -110,6 +111,57 @@ The seven backend stacks (`node`, `supabase`, `cloudflare-d1`, `axon`, `opencqrs
 `react` and `supabase-react` are two more registered stacks (installable the same way). `supabase-react` is real, filled-in content — a Vite + React 19 + TypeScript scaffold that authenticates and issues command POSTs via a Supabase session (`src/lib/api.ts`/`src/lib/supabase.ts`), plus `init-style-guide`/`learn-styleguide` skills so generated UI stays on-brand. It's UI-only: `.build-kit/CLAUDE.md` only routes `STATE_CHANGE`/`STATE_VIEW` slices to `build-state-change`/`build-state-view` — an `AUTOMATION` slice has no UI counterpart and gets flagged via `request-feedback` instead, since it belongs to whichever backend stack is installed alongside this one. It needs no overrides at all and uses `shared/build-kit`'s realtime agent as-is.
 
 `react` (the plain-REST/board-polling variant, no Supabase) is still in the same state as a fresh `init --build-kit` scaffold — CLAUDE.md, the `build-*` skills, and `templates/root/` are all TODO-marked placeholders, not real content, pending an equivalent reference implementation. It overrides `lib/ralph.js` (+ `ralph-claude.js`/`ralph-local-ai.js`/`package.json`/`README.md`) for board-polling sync. Fill in the TODOs (and add a real `templates/root/` scaffold) against an actual project before relying on it.
+
+### The `typescript-umadb-emmett` stack
+
+TypeScript event-sourced backend on [UmaDB](https://umadb.io) with Postgres read models:
+
+```bash
+npx @eventmodelers/cli init --stack typescript-umadb-emmett
+npm install
+docker compose up -d        # UmaDB on :50051, Postgres on :5432
+cp .env.example .env        # or ./setup-env.sh
+npm run flyway:migrate      # needs the Flyway CLI on your PATH
+npm run dev                 # API on :3000, Swagger UI on /api-docs
+```
+
+| Concern | What the kit uses |
+|---|---|
+| Event store | [`@umadb/emmett`](https://www.npmjs.com/package/@umadb/emmett) — Emmett's `EventStore` on UmaDB, via the [`umadb`](https://umadb.io/clients/typescript.html) client. Emmett stream names are stored as UmaDB tags (`stream:<name>`); stream versions and global positions are UmaDB sequence positions. |
+| Commands | Emmett `CommandHandler` + `decide`/`evolve`, one Express `POST` route per slice. |
+| Read models (state-view slices) | Emmett `projection()` over UmaDB events, written to Postgres tables with Knex; schema changes are Flyway migrations in `migrations/`. |
+| Automations | An UmaDB consumer with a projector per slice (`processor.ts`); the checkpoint lives in UmaDB, delivery is at-least-once. Failed messages are appended to the stream `processor-dlq-<processorId>`. |
+| Runtime | ESM, run straight from TypeScript with `tsx` (no `dist/`); `npm run build` type-checks. |
+| Authentication | **Not part of the kit** — routes are open; put auth in front of the service. |
+
+It does **not** use `@event-driven-io/emmett-postgresql`: Postgres is only the read-model database, never the event store.
+
+**How a state-view slice is projected.** One UmaDB consumer per projection reads exactly the events in `canHandle`. Each batch is applied to Postgres and the last event's position is stored in `projection_checkpoints` **in the same transaction**, so a restart resumes exactly after the last committed event. A projection that throws rolls its batch back and stops on its own, without taking the others down. To rebuild read models from the full history, start once with `REBUILD_PROJECTIONS=<ProjectionName>` (comma-separated, or `all`): it runs each projection's `truncate`, clears its checkpoint and replays.
+
+**What the agent writes per slice** (see `.claude/skills/build-*/SKILL.md`):
+
+| Slice type | Files |
+|---|---|
+| State change | `src/slices/<context>/<Slice>/{Command.ts, .test.ts, routes.ts}`, plus the event in `<Context>Events.ts` |
+| State view | the above's counterpart: `Projection.ts`, `.test.ts`, `routes.ts`, a `migrations/V<N>__<table>.sql`, and one line in `src/common/projections.ts` |
+| Automation | `Command.ts`, `.test.ts` and `processor.ts` (no route) |
+
+**Commit-scope guard.** With `init --hooks`, a slice commit may only touch its own folder, `<Context>Events.ts`, `src/common/projections.ts` and new migrations; existing migrations are append-only.
+
+**Environment**
+
+| Variable | Default | |
+|---|---|---|
+| `UMADB_URL` | `http://localhost:50051` | UmaDB gRPC endpoint (`https://` enables TLS) |
+| `UMADB_API_KEY` | – | Only if the UmaDB server requires one |
+| `DATABASE_URL` | – | Postgres connection string for the read models |
+| `FLYWAY_URL` / `FLYWAY_USER` / `FLYWAY_PASSWORD` | – | Used by `npm run flyway:migrate` |
+| `REBUILD_PROJECTIONS` | – | One-off: projection names (or `all`) to truncate and replay |
+| `PORT` | `3000` | HTTP port |
+
+**Tests.** `npm test` runs `src/**/*.test.ts` with `tsx --test`. Command tests use Emmett's `DeciderSpecification` (no infrastructure); projection tests use a Testcontainers Postgres with the real migrations applied, so Docker and the Flyway CLI must be available. `withUmaDbEventStore` (re-exported from `src/common/testHelpers.ts`) gives a throw-away embedded UmaDB for tests that need the real store.
+
+The scaffolded project carries its own, shorter README (`templates/root/README.md`).
 
 ## Skills
 
@@ -127,6 +179,7 @@ Use skills in Claude Code with `/skill-name`:
 | `/domain-story` | Domain Storytelling as a JSON DSL — retells a chapter as a story (actors, work objects, numbered sentences) the app draws and the person pins as an editable node; refreshes it from the chapter, turns it into / updates the event model, and extends it together with the person |
 | `/regenerate-diagram` | Redraws a pinned Mermaid/SVG diagram node from the current model and writes the new source back into the same node (sent by the diagram's Regenerate button) |
 | `/regenerate-report` | Rebuilds a pinned report chart node from the current model and writes the new `reportJson` back into the same node (sent by the report's Regenerate button) |
+| `/regenerate-table` | Rebuilds a pinned table node (a comparison, matrix or data journey) from the current model and writes the new `tableJson` back into the same node (sent by the table's Regenerate button) |
 | `/stressor-analysis` | Residuality-theory stress test of one chapter: wide stressors and their residues, a stressor × element matrix that exposes hidden coupling, redesigns proposed as new slices |
 | `/build-snippet-type` | Build a custom chat snippet type with the person — a card with their own fields and buttons — preview it in the chat, create it after a yes |
 | `/storyboard` | Build a full visual storyboard |

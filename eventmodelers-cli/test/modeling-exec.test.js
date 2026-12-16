@@ -233,3 +233,23 @@ test('resetSession() is a no-op for a harness whose every turn is a fresh proces
   await r.resetSession(); // nothing to drop, and nothing to break
   assert.equal(await r.runTurn('two'), 'two');
 });
+
+test('an exec\'d claude gets the MCP server as --mcp-config, token by env reference only', () => {
+  const reg = registerMcp('claude -p --dangerously-skip-permissions', freshDir(), 'https://api.example.test', () => {});
+  assert.equal(reg.registered, true);
+  assert.match(reg.command, /^claude --mcp-config '.*' -p --dangerously-skip-permissions$/);
+  assert.match(reg.command, /\$\{EVENTMODELERS_TOKEN\}/);
+  assert.ok(!reg.command.includes('tok-123'));
+});
+
+test('claude is recognised, including behind npx, and takes --model', () => {
+  assert.equal(harnessOf('claude -p'), 'claude');
+  assert.equal(harnessOf('npx -y @anthropic-ai/claude-code -p'), null); // package name, not the bare word
+  assert.equal(harnessOf('npx claude -p'), 'claude');
+  assert.equal(withModel('claude -p', 'opus'), "claude -p --model 'opus'");
+});
+
+test('a bare exec\'d claude gets -p behind --mcp-config, so the prompt is not read as a config', () => {
+  const reg = registerMcp('claude', freshDir(), 'https://api.example.test', () => {});
+  assert.match(reg.command, /^claude --mcp-config '.*' -p$/);
+});

@@ -216,8 +216,10 @@ Discovered N screens across M flows:
 
 **Prefer MCP:**
 ```
-mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "x": 0, "y": 0 }
+mcp__eventmodelers__create_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "x": 0, "y": 0, "columns": <number of screens in this flow> }
 ```
+
+Size the chapter to the flow's screens — not the default 3, not extra (*Column hygiene* in the `timeline` skill).
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Step 5 — Create chapter".
 
@@ -228,7 +230,7 @@ Update the chapter title to the flow name using `node:changed`.
 **Prefer MCP:**
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<uuid>",
     "eventType": "node:changed",
@@ -280,7 +282,7 @@ For each screen:
 
 **Prefer MCP:**
 ```
-mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "add_column" }] }
+mcp__eventmodelers__update_chapter { "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>", "timelineId": "<CHAPTER_ID>", "operations": [{ "op": "add_column" }] }
 ```
 Re-read `get_board_outline` after adding the column and take the new (last) column's `letter` for `CELL_NAME` — don't convert the result's `index` into a letter yourself.
 
@@ -304,7 +306,7 @@ Reconstruct the captured screen as a real HTML/CSS fragment from `screen.capture
 
 ```
 mcp__eventmodelers__create_screen {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "screens": [{
     "contentType": "html",
     "nodeId": "<SCREEN_NODE_ID>",
@@ -325,7 +327,7 @@ mcp__eventmodelers__create_screen {
 
 ```
 mcp__eventmodelers__create_screen {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "screens": [{
     "contentType": "image",
     "nodeId": "<SCREEN_NODE_ID>",
@@ -354,7 +356,7 @@ After each screen: print one line, e.g.:
 
 ## Step 8 — Final report
 
-After all flows and screens are processed:
+After all flows and screens are processed, trim unused columns in every chapter you created (*Column hygiene* in the `timeline` skill), then:
 
 ```
 Discover Storyboard complete.

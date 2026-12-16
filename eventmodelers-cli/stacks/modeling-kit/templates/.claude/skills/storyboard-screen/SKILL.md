@@ -101,7 +101,7 @@ Keep all coordinates within bounds: gridX 0–50, gridY 0–40.
 
 ```
 mcp__eventmodelers__render_screen {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "nodeId": "<NODE_ID>",
   "elements": [...],
   "description": "<what this screen shows>"
@@ -121,7 +121,7 @@ Set `cardinality` too (`"Single"` unless the field is a repeated/list value), th
 **Prefer MCP:**
 ```
 mcp__eventmodelers__submit_node_events {
-  "boardId": "<BOARD_ID>",
+  "boardId": "<BOARD_ID>", "reason": "<type>(<origin>): <why>",
   "events": [{
     "id": "<event-uuid>", "eventType": "node:changed", "nodeId": "<NODE_ID>",
     "changedAttributes": ["meta.fields"],
