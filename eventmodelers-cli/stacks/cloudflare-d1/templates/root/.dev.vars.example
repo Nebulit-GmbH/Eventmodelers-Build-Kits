@@ -1,0 +1,3 @@
+# Copy to .dev.vars for local development (`cp .dev.vars.example .dev.vars`).
+# Bearer token for POST /_system/migrations and POST /_system/processors.
+MIGRATION_TOKEN=local-migration-token

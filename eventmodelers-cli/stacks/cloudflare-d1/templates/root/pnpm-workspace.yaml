@@ -1,0 +1,9 @@
+# Install only package versions published at least 3 days ago (value in minutes),
+# so a freshly published compromised release cannot reach this project.
+minimumReleaseAge: 4320
+
+# Packages allowed to run install scripts. pnpm blocks all others.
+onlyBuiltDependencies:
+  - esbuild
+  - workerd
+  - sharp
