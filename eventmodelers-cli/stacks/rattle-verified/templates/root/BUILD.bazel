@@ -1,0 +1,14 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Verified: a build fails unless every proof checks. Never add proved = False / unproved / axioms
+# to get a build through - an unprovable slice is Blocked, not weakened.
+rattle_library(
+    name = "app",
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "app_test",
+    size = "small",
+    crate = ":app",
+)

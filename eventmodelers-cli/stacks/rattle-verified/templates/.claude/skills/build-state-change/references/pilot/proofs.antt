@@ -1,0 +1,12 @@
+-- append to proofs/Lib.antt. EXPECTED open goals after the first `./scripts/verify.sh decide_register_customer`:
+--   1. early `return None`: x == customer_id, x is the head of what the loop still held, so
+--      `contains customer_id <rest incl. x> ≡ true`  -> needs `contains-head` below.
+--   2. fall-through `Some customer_id`: iterator is [], so `contains _ [] ≡ false` (refl) and the
+--      invariant gives `contains customer_id registered.now ≡ false`.
+-- The build prints each goal with its name and usable facts: paste its text, do not rename.
+from Rattle.app.specs use contains
+
+pub contains-head : (x : ℕ) (ys : List ℕ) → contains x (x ∷ ys) ≡ true
+contains-head x ys = grind (eqb)   -- eqb x x ≡ true; if grind stops, split with `elim`
+
+pub ruleset default_tactic = (auto, append-nil, append_assoc, contains-head)

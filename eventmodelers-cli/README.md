@@ -22,6 +22,8 @@ npx @eventmodelers/cli init --stack axon             # Axon Framework (Java/Kotl
 npx @eventmodelers/cli init --stack opencqrs         # OpenCQRS (Java, EventSourcingDB)
 npx @eventmodelers/cli init --stack umadb            # UmaDB (Java)
 npx @eventmodelers/cli init --stack kurrent          # Kurrent (Java, KurrentDB)
+npx @eventmodelers/cli init --stack rattle           # Rattle (Rust-like verified language, in-memory event store; research preview)
+npx @eventmodelers/cli init --stack rattle-verified  # Rattle, decisions proved against AnTT specs (experimental, unchecked pilot)
 npx @eventmodelers/cli init --stack react            # React (frontend, board-polling sync) — TODO-marked, not yet filled in
 npx @eventmodelers/cli init --stack supabase-react   # React + Supabase (frontend, UI-only, realtime sync)
 npx @eventmodelers/cli init --stack classic          # Existing codebase (any language, typically CRUD) — no scaffold
@@ -101,7 +103,7 @@ your-project/
 └── CLAUDE.md                      ← agent instructions
 ```
 
-The seven backend stacks (`node`, `typescript-umadb-emmett`, `supabase`, `axon`, `opencqrs`, `umadb`, `kurrent`) also scaffold a real project skeleton into your project root (`templates/root/`) — source layout, build files, migrations, etc.
+The nine backend stacks (`node`, `typescript-umadb-emmett`, `supabase`, `axon`, `opencqrs`, `umadb`, `kurrent`, `rattle`, `rattle-verified`) also scaffold a real project skeleton into your project root (`templates/root/`) — source layout, build files, migrations, etc.
 
 `classic` ships no `templates/root/` at all — it installs only `.build-kit/` and the skills into an existing codebase (see "Adding slices to an existing codebase" above).
 

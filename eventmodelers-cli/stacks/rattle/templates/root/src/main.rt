@@ -1,0 +1,11 @@
+#![dialect(Rust)]
+
+mod events;
+mod eventstore;
+mod slices;
+
+fn main() {
+    // Slices are exercised by their #[test] functions; the binary only proves the crate builds.
+    let store = eventstore::EventStore::new();
+    println!("event store ready, {} events", store.all().len());
+}

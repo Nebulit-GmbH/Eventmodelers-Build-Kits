@@ -1,0 +1,20 @@
+// src/slices/customers/register_customer.rt
+//
+// Slice: RegisterCustomer. Rules from slice.json specifications:
+//   given no CustomerRegistered with this id  when RegisterCustomer  then CustomerRegistered
+//   given CustomerRegistered with this id     when RegisterCustomer  then rejected (already registered)
+//
+// The decision works on the PROJECTED FACTS (ids of customers already registered), not on `Event`:
+// the `_flow.rs` file extracts them. Some(id) = emit CustomerRegistered{id}; None = reject.
+
+#[total]
+pub fn decide_register_customer(registered: &[u64], customer_id: u64) -> Option<u64>
+    ensures { result ≡ specs.register_customer_decide customer_id registered.now }
+{
+    for &x in registered {
+        if x == customer_id {
+            return None;
+        }
+    }
+    Some(customer_id)
+}

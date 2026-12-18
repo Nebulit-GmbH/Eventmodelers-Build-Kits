@@ -213,6 +213,20 @@ const STACKS = {
     useShared: true,
     needsBoardId: true,
   },
+  rattle: {
+    label: 'Rattle (verified Rust-like language, in-memory event store — research preview)',
+    kitSubdir: 'build-kit',
+    kitDirName: '.build-kit',
+    useShared: true,
+    needsBoardId: true,
+  },
+  'rattle-verified': {
+    label: 'Rattle with proofs (decisions proved against AnTT specs — experimental, research preview)',
+    kitSubdir: 'build-kit',
+    kitDirName: '.build-kit',
+    useShared: true,
+    needsBoardId: true,
+  },
   kurrent: {
     label: 'Kurrent (Java, KurrentDB)',
     kitSubdir: 'build-kit',

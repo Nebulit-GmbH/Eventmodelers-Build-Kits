@@ -1,0 +1,11 @@
+-- append to proofs/Invariants.antt. Module/function names are generated: if the compiler says a
+-- name or field does not exist, copy the one it prints (never guess). The loop is named after its
+-- `for` variable, `x`.
+from Rattle.app.crate.given use decide_register_customer-given
+from Rattle.app.specs use contains
+
+abbrev pub decide_register_customer {𝓁} : decide_register_customer-given {𝓁, _}
+decide_register_customer = record {
+  -- Nothing consumed so far matched, so searching all ids = searching what is left.
+  loop-x = λ now. contains now.customer_id now.registered.now ≡ contains now.customer_id now.x-iterator;
+}

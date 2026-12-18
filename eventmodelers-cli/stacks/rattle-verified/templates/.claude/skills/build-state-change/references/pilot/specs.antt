@@ -1,0 +1,9 @@
+-- append to specs/Lib.antt (imports block already at the top of that file)
+
+-- RegisterCustomer: "is this customer registered", and the decision it drives.
+abbrev pub contains : ℕ → List ℕ → Bool
+contains _ [] = false
+contains x (y ∷ ys) = cond (eqb x y) true (contains x ys)
+
+abbrev pub register_customer_decide : ℕ → List ℕ → Option ℕ
+register_customer_decide id ids = cond (contains id ids) None (Some id)

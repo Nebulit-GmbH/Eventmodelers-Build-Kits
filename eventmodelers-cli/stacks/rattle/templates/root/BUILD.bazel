@@ -1,0 +1,16 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary", "rattle_test")
+
+# Slices are plain Rust-dialect modules (no contracts), so proofs are never needed to build.
+# `proved = False` skips them: Rattle makes no guarantees for these builds.
+rattle_binary(
+    name = "app",
+    proved = False,
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "app_test",
+    size = "small",
+    crate = ":app",
+    proved = False,
+)

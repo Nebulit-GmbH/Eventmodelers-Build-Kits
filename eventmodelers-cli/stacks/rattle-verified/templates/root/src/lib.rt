@@ -1,0 +1,8 @@
+#![targets("x86_64-linux")]
+
+// Decision functions (src/slices/<context>/<slice>.rt) are plain Rattle with contracts and are
+// proved against specs/Lib.antt. Everything else (events, store, handlers, read models,
+// automations, tests) is Rust dialect, safe but not proved correct.
+pub mod events;
+pub mod eventstore;
+pub mod slices;
