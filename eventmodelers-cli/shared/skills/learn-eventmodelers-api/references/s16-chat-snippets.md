@@ -21,6 +21,7 @@ Rule of thumb: if you are about to write "Shall I…?", "Want me to…?", "A or 
 | to explain how a feature works, or walk through what a planned feature takes, slice by slice ("how does registration work?", "we need to add an email — walk me through it") | `walkthrough` | nothing — selecting a step pans the canvas |
 | to show what a screen could look like, without putting it on the board | `screen` | nothing |
 | to show several screens at once — a list, a gallery, a storyboard ("show me all screens of X") | `walkthrough`, one step per screen | nothing — selecting a step pans the canvas |
+| to teach something interactively — an in-app tutorial with steps that highlight the real UI and check themselves off (the `/build-tutorial` skill) | `tutorial` — the whole tutorial in one snippet | nothing — the person starts it on the card, or pins it to the board |
 | to quiz the person's team on the domain and its business rules (the `/quiz-time` skill) | `quiz` — all questions in one snippet, never one `poll` per question | `I took the quiz …` with the score and the free-text answers to grade; or the person pins it to the board, and closing it sends a message with `context.quizClosed` (see *Quiz results* below) |
 | to answer where one piece of information comes from and where it ends up ("where is the customer email used?") | `dataJourney` | nothing — element names pan the canvas |
 | to explain something as a story — a chapter, a slice, an idea, for onboarding or marketing — in pictures with speech bubbles ('explain it as a comic') | `comic` (the `comic` skill draws and posts it) | nothing |
@@ -33,7 +34,7 @@ Rule of thumb: if you are about to write "Shall I…?", "Want me to…?", "A or 
 | to show a prototype you just built and uploaded (the `prototype` skill), running in the chat | `prototype` | nothing — **Full screen** opens the board's prototype player |
 | something the customer defined their own snippet type for (a risk card, a sign-off — see `list_snippet_types`) | `custom` | the clicked action's `answer`; `context.snippetReply.then` says what to do |
 
-`confirm`, `poll`, `tasks`, `changes` and `a2ui` are questions: a person answers once, then they show as answered. `link`, `image`, `code`, `report`, `walkthrough`, `screen`, `dataJourney`, `svg`, `mermaid`, `infographic`, `table`, `comic` and `prototype` are display only and never wait for anything.
+`confirm`, `poll`, `tasks`, `changes` and `a2ui` are questions: a person answers once, then they show as answered. `link`, `image`, `code`, `report`, `walkthrough`, `screen`, `dataJourney`, `svg`, `mermaid`, `infographic`, `table`, `comic`, `prototype` and `tutorial` are display only and never wait for anything.
 
 ### Shapes
 ```typescript
@@ -78,6 +79,13 @@ Rule of thumb: if you are about to write "Shall I…?", "Want me to…?", "A or 
                  field?: string,                                                  // the field holding it here — names change along the way (email → customerEmail)
                  slice?: string,
                  note?: string }> }                                               // how it is used or changed here, a few words
+{ kind: 'tutorial', title?: string, description?: string,                       // see the `/build-tutorial` skill and its tutorial-format.md; ≤ 4 MB, ≤ 600000 chars to pin
+  tutorial: { $schema: 'eventmodelers-tutorial/1', id: string, title: string,
+              harnesses: Array<{ id: string, label: string, bin: string }>,
+              steps: Array<{ id: string, section: string, title: string, body: string,   // body is Markdown
+                             target?: string[],                                   // CSS selectors, first visible match is highlighted
+                             check?: { kind?: string, types: string[], count: number, label: string, hint?: string, flag?: string },
+                             manual?: boolean, actions?: object[], docs?: Array<{ label: string, href: string }>, when?: object }> } }
 { kind: 'quiz', title?: string, intro?: string,                                  // see the `/quiz-time` skill; 1–30 questions, ≤ 60000 chars in all
   questions: Array<{ type: 'single' | 'multiple' | 'truefalse' | 'text', question: string,
                      options?: Array<{ label: string, correct?: boolean }>,       // single/multiple: 2–8; single has exactly one correct, multiple at least one

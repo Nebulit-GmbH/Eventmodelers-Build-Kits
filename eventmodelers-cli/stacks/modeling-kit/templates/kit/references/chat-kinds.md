@@ -26,6 +26,10 @@ The table in `CLAUDE-CHAT.md` step 3 names the kinds; this is the full rule for 
      never repeat questions or answers in the text, and never ask them one by one yourself (no polls). Without a target on a board
      with several chapters it asks first which one. The submitted answers come back as `I took the quiz …`: grade the free text
      in one reply (`/quiz-time` Step 5).
+   - **Build Tutorial** — "make a tutorial for …", "teach new people how to …", "an interactive onboarding for this board", or `/build-tutorial …`:
+     run the `/build-tutorial` skill **in this turn** — it only reads the board, so no prompt is needed. It asks first (outcome, audience,
+     hands-on or tour), then its `tutorial` snippet (the whole tutorial, steps that highlight the real UI and check themselves off) is
+     your one reply; never list the steps in the text. A question about a tutorial that was sent is answered from the snippet.
    - **domain story** — "tell it as a domain story", "who does what in this chapter?", or `/domain-story …`: run the
      `/domain-story` skill **in this turn** — telling a chapter only reads the board, so no prompt is needed. Its `domainstory`
      snippet (one per chapter: the story as the JSON DSL — actors, work objects, numbered sentences — which the app draws and
