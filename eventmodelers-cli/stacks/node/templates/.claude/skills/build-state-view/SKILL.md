@@ -33,7 +33,7 @@ From the slice definition, extract:
 
 ## Step 2 — Create the migration
 
-File: `supabase/migrations/V{N}__{tablename}.sql`
+File: `migrations/V{N}__{tablename}.sql` (repo root, run by Flyway — see `flyway.conf`)
 
 Choose the next available version number by checking existing migration files.
 
@@ -357,15 +357,13 @@ Skip a beat pair when a COMMAND beat sits in between (that half belongs to build
 
 File: `src/slices/{context}/{SliceName}/routes.ts`
 
-> **Pattern reference**: the template below is the full pattern — auth, error mapping, and the mandatory `@openapi` annotation (Step 6a). If the project already has slices under `src/slices/`, open one of their `routes.ts` files first and match it.
+> **Pattern reference**: the template below is the full pattern — error mapping, and the mandatory `@openapi` annotation (Step 6a). If the project already has slices under `src/slices/`, open one of their `routes.ts` files first and match it.
 
 ```typescript
 import {Request, Response, Router} from 'express';
 import {WebApiSetup} from '@event-driven-io/emmett-expressjs';
-import {requireUser} from '../../../supabase/requireUser';
 import {{SliceName}ReadModel, tableName} from './{SliceName}Projection';
-import {readmodel} from '../../../core/readmodel';
-import createClient from '../../../supabase/api';
+import {getKnexInstance} from '../../../common/db';
 
 export const api = (): WebApiSetup => (router: Router): void => {
 
@@ -376,8 +374,6 @@ export const api = (): WebApiSetup => (router: Router): void => {
      *     tags: [{Context}]
      *     summary: {slice title from slice.json}
      *     description: {slice.json description — what this read model answers}
-     *     security:
-     *       - bearerAuth: []
      *     parameters:
      *       - in: query
      *         name: _id
@@ -396,8 +392,6 @@ export const api = (): WebApiSetup => (router: Router): void => {
      *                 - type: array
      *                   items:
      *                     $ref: '#/components/schemas/{SliceName}ReadModel'
-     *       '401':
-     *         description: Not authenticated
      *       '500':
      *         description: Server error
      * components:
@@ -413,16 +407,13 @@ export const api = (): WebApiSetup => (router: Router): void => {
      */
     router.get('/api/query/{slicename}-collection', async (req: Request, res: Response) => {
         try {
-            const principal = await requireUser(req, res, true);
-            if (principal.error) return;
-
             const id = req.query._id?.toString();
-            const supabase = createClient();
+            const db = getKnexInstance();
 
             const data: {SliceName}ReadModel | {SliceName}ReadModel[] | null =
                 id
-                    ? await readmodel(tableName, supabase).findById<{SliceName}ReadModel>('id', id)
-                    : await readmodel(tableName, supabase).findAll<{SliceName}ReadModel>({});
+                    ? (await db<{SliceName}ReadModel>(tableName).where({id}).first()) ?? null
+                    : await db<{SliceName}ReadModel>(tableName).select();
 
             const sanitized = JSON.parse(
                 JSON.stringify(data ?? [], (_, value) =>
@@ -503,7 +494,7 @@ src/slices/{context}/{SliceName}/
 ├── {SliceName}.test.ts          ← PostgreSQLProjectionSpec tests
 └── routes.ts                    ← GET query endpoint
 
-supabase/migrations/
+migrations/
 └── V{N}__{tablename}.sql        ← table DDL
 
 src/common/

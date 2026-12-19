@@ -32,7 +32,7 @@ npx @eventmodelers/cli connect board=<uuid>
 
 ## Config
 
-Credentials are stored in `.agent-modeling-kit/.eventmodelers/config.json` (written by `eventmodelers init-modeling`):
+Credentials are stored in `.agent-modeling-kit/.eventmodelers/config.json` (written by `eventmodelers init --modeling`):
 
 ```json
 {

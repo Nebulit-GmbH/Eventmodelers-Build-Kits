@@ -249,12 +249,11 @@ Put these in their own `describe` block named after the storyline (same pattern 
 
 File: `src/slices/{context}/{SliceName}/routes.ts`
 
-> **Pattern reference**: the template below is the full pattern — auth, error mapping, and the mandatory `@openapi` annotation (Step 5a). If the project already has slices under `src/slices/`, open one of their `routes.ts` files first and match it.
+> **Pattern reference**: the template below is the full pattern — error mapping, and the mandatory `@openapi` annotation (Step 5a). If the project already has slices under `src/slices/`, open one of their `routes.ts` files first and match it.
 
 ```typescript
 import {Request, Response, Router} from 'express';
 import {WebApiSetup} from '@event-driven-io/emmett-expressjs';
-import {requireUser} from '../../../supabase/requireUser';
 import {{SliceName}Command, handle{SliceName}} from './{SliceName}Command';
 
 export const api = (): WebApiSetup => (router: Router): void => {
@@ -266,8 +265,6 @@ export const api = (): WebApiSetup => (router: Router): void => {
      *     tags: [{Context}]
      *     summary: {slice title from slice.json}
      *     description: {slice.json description — plus any comments that explain the endpoint}
-     *     security:
-     *       - bearerAuth: []
      *     parameters:
      *       - in: path
      *         name: id
@@ -305,17 +302,12 @@ export const api = (): WebApiSetup => (router: Router): void => {
      *                   type: string
      *                 last_event_global_position:
      *                   type: string
-     *       '401':
-     *         description: Not authenticated
      *       '409':
      *         description: {message errorMapping returns — one line per error code}
      *       '500':
      *         description: Server error
      */
     router.post('/api/{slicename}/:id', async (req: Request, res: Response) => {
-        const auth = await requireUser(req, res);
-        if (auth.error) return;
-
         const id = req.params.id;
         const correlationId = req.header('correlation_id') ?? id;
 
