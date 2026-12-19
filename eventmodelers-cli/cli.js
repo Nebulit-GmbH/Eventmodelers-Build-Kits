@@ -213,19 +213,13 @@ const STACKS = {
     useShared: true,
     needsBoardId: true,
   },
-  rattle: {
-    label: 'Rattle (verified Rust-like language, in-memory event store — research preview)',
-    kitSubdir: 'build-kit',
-    kitDirName: '.build-kit',
-    useShared: true,
-    needsBoardId: true,
-  },
   'rattle-verified': {
-    label: 'Rattle with proofs (decisions proved against AnTT specs — experimental, research preview)',
+    label: 'Rattle (verified Rust-like language, decisions proved against AnTT specs — research preview)',
     kitSubdir: 'build-kit',
     kitDirName: '.build-kit',
     useShared: true,
     needsBoardId: true,
+    experimental: true,
   },
   kurrent: {
     label: 'Kurrent (Java, KurrentDB)',
@@ -1067,6 +1061,7 @@ function resolveGitStackConfig(clonedDir, name) {
     kitDirName: '.build-kit',
     useShared: manifest.useShared !== false,
     needsBoardId: manifest.needsBoardId !== false,
+    experimental: manifest.experimental === true,
   };
 }
 
@@ -1080,7 +1075,7 @@ async function resolveStack(cliStack) {
   }
   return selectPrompt(
     'Which stack are you scaffolding?',
-    Object.entries(STACKS).map(([key, cfg]) => ({ label: `${key} — ${cfg.label}`, value: key })),
+    Object.entries(STACKS).map(([key, cfg]) => ({ label: `${key} — ${cfg.label}${cfg.experimental ? ' [experimental]' : ''}`, value: key })),
     0,
   );
 }
@@ -1100,6 +1095,8 @@ function printInstallVersions(kitDir, stackKey) {
 async function installStack(stackKey, stackCfg, options = {}) {
     console.log(`🚀 Eventmodelers CLI v${CLI_VERSION}\n`);
     console.log(`Using: ${stackKey} (${stackCfg.label})`);
+    // A stack flagged `experimental: true` installs as usual, with a notice: no gate, nothing to confirm.
+    if (stackCfg.experimental) console.log('⚠️  Experimental stack: a research preview. Expect rough edges, and check the generated code yourself.');
 
     // Almost always the cwd. The exception is the global modeling install, which is
     // scaffolded into ~/.eventmodelers/kit from wherever `run --standalone` was invoked

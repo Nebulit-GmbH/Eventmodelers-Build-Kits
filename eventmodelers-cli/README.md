@@ -22,8 +22,7 @@ npx @eventmodelers/cli init --stack axon             # Axon Framework (Java/Kotl
 npx @eventmodelers/cli init --stack opencqrs         # OpenCQRS (Java, EventSourcingDB)
 npx @eventmodelers/cli init --stack umadb            # UmaDB (Java)
 npx @eventmodelers/cli init --stack kurrent          # Kurrent (Java, KurrentDB)
-npx @eventmodelers/cli init --stack rattle           # Rattle (Rust-like verified language, in-memory event store; research preview)
-npx @eventmodelers/cli init --stack rattle-verified  # Rattle, decisions proved against AnTT specs (experimental, unchecked pilot)
+npx @eventmodelers/cli init --stack rattle-verified  # Rattle, decisions proved against AnTT specs (research preview)
 npx @eventmodelers/cli init --stack react            # React (frontend, board-polling sync) — TODO-marked, not yet filled in
 npx @eventmodelers/cli init --stack supabase-react   # React + Supabase (frontend, UI-only, realtime sync)
 npx @eventmodelers/cli init --stack classic          # Existing codebase (any language, typically CRUD) — no scaffold
@@ -103,7 +102,7 @@ your-project/
 └── CLAUDE.md                      ← agent instructions
 ```
 
-The nine backend stacks (`node`, `typescript-umadb-emmett`, `supabase`, `axon`, `opencqrs`, `umadb`, `kurrent`, `rattle`, `rattle-verified`) also scaffold a real project skeleton into your project root (`templates/root/`) — source layout, build files, migrations, etc.
+The eight backend stacks (`node`, `typescript-umadb-emmett`, `supabase`, `axon`, `opencqrs`, `umadb`, `kurrent`, `rattle-verified`) also scaffold a real project skeleton into your project root (`templates/root/`) — source layout, build files, migrations, etc.
 
 `classic` ships no `templates/root/` at all — it installs only `.build-kit/` and the skills into an existing codebase (see "Adding slices to an existing codebase" above).
 
@@ -1091,7 +1090,7 @@ The demo model `init --demo` installs is shared the same way, in `shared/demo-sl
 Once your `init --build-kit` scaffold (see above) works against a real backend, promote it to a first-class stack:
 
 1. Copy `.build-kit/` → `stacks/<name>/templates/build-kit/`, `.claude/skills/build-*` → `stacks/<name>/templates/.claude/skills/`, and whatever `root/` scaffold you built → `stacks/<name>/templates/root/`.
-2. Add an entry for `<name>` to the `STACKS` object in `cli.js` (`label`, `kitSubdir: 'build-kit'`, `kitDirName: '.build-kit'`, `useShared: true`, `needsBoardId: true`).
+2. Add an entry for `<name>` to the `STACKS` object in `cli.js` (`label`, `kitSubdir: 'build-kit'`, `kitDirName: '.build-kit'`, `useShared: true`, `needsBoardId: true`, optionally `experimental: true`: the picker tags it and install prints a research-preview notice, nothing is gated).
 3. Add it to this README's stack list, the "What gets installed" section, and the `stacks` command's output (generated from `STACKS`, so nothing to add there beyond the entry itself).
 
 ## Publishing a release

@@ -15,6 +15,14 @@ tests) is Rust dialect: memory-safe, but its behaviour is checked by `#[test]`s 
    Adjust `path` in `MODULE.bazel` if it lives elsewhere. Its `skills/rattle` and `skills/antt` are required reading for the agent.
 2. Bazelisk installed as `bazel`.
 
+### On macOS, Windows or ARM: the compiler in Docker
+
+Rattle builds only on x86-64 Linux. Elsewhere, build `docker/Dockerfile` once instead of steps 1 and 2
+(`docker build --platform linux/amd64 -t em-rattle-compiler docker/`, the
+build commands are in Rattle's README; 4-6 hours, 32 GiB RAM). Nothing else changes: the agent, the kit and your
+editor stay on your machine, and `scripts/build.sh`, `test.sh` and `verify.sh` run the compiler and Bazel through
+the image by themselves (`RATTLE_IMAGE` for another image name, `RATTLE_DOCKER=0` to force a local one).
+
 ## Commands
 
 | | |

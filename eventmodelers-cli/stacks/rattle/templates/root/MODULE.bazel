@@ -1,7 +1,0 @@
-"""Event-sourced app in Rattle. Point `path` at the `rattle/` folder of your anthropics/rattle checkout."""
-
-bazel_dep(name = "rattle")
-local_path_override(
-    module_name = "rattle",
-    path = "../rattle-src/rattle",  # TODO: adjust to where you cloned github.com/anthropics/rattle
-)
