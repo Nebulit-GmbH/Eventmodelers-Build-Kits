@@ -87,4 +87,4 @@ Run from the project root, in this order:
 1. `./scripts/build.sh` — unproved build of the whole crate (needs `RATTLE_HOME`, see the project README).
 2. `./scripts/test.sh {context}::{slicename}` — only this slice's `#[test]`s, never the full suite.
 
-Both must pass before committing. Rattle is a research preview: if the toolchain itself is missing (no `RATTLE_HOME`, not x86-64 Linux), say so plainly — do not claim the slice is verified, and do not change the build files to work around it.
+Both must pass before committing. Rattle is a research preview: if the toolchain itself is missing (no `RATTLE_HOME`, no compiler image, not x86-64 Linux), that is not a failure — finish and set the slice `Done` per step 6a in `CLAUDE.md`, say plainly it is unverified, and do not change the build files to work around it.

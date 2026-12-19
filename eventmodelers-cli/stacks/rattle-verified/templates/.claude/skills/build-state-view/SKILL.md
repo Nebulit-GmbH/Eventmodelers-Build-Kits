@@ -82,6 +82,8 @@ Row fields = the read model's `fields[]` in order, nothing more. Update-in-place
 1. `./scripts/build.sh` — builds the crate and checks all proofs (this slice adds none; it must not break existing ones).
 2. `./scripts/test.sh {context}::{slicename}` — this slice's tests only.
 
+If the toolchain itself is unavailable (no compiler image/`RATTLE_HOME`), that is not a failure: follow step 6a in `CLAUDE.md` — finish, set `Done`, state it is unverified.
+
 ## UI Contract
 
 **Only when handover is on** (the task's `Handover: on` line, else `"handover": true` in `.eventmodelers/config.json`; with it off, skip this section): once the read endpoint is built, invoke the `ui-contract` skill (read contract, `GET`): it publishes the contract

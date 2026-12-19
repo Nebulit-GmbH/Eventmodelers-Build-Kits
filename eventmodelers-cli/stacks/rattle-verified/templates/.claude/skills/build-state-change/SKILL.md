@@ -57,6 +57,8 @@ Run from the project root, in this order:
 1. `./scripts/build.sh` — the gate: builds the whole crate and checks **every proof**. Exit 0 or the slice is not done.
 2. `./scripts/test.sh {context}::{slicename}` — this slice's `#[test]`s only.
 
+If the toolchain itself is unavailable (no compiler image/`RATTLE_HOME`), that is not a failure: follow step 6a in `CLAUDE.md` — finish, set `Done`, state it is unverified.
+
 Toolchain missing (no Rattle checkout, not x86-64 Linux)? Say so: the slice is then unproved and must not be reported `Done`. Do not edit the build files to work around it.
 
 ## UI Contract
