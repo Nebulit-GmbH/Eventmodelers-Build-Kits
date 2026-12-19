@@ -393,7 +393,13 @@ async function fetchFullSlice(cfg, kitDir, sliceId, retried = false) {
     const sliceJsonPath = join(slicesDir, entry.contextSlug, entry.folder, 'slice.json');
     const existing = existsSync(sliceJsonPath) ? JSON.parse(readFileSync(sliceJsonPath, 'utf-8')) : {};
     mkdirSync(dirname(sliceJsonPath), { recursive: true });
-    writeFileSync(sliceJsonPath, JSON.stringify({ ...existing, ...full }, null, 2), 'utf-8');
+    // The fetched slice REPLACES the model part: the API omits empty collections (a slice without
+    // storylines has no `storylines` key), so spreading `existing` would keep e.g. a storyline deleted on
+    // the board. Only keys the run loop owns locally are carried over. `status` is kept too, since the
+    // loop's summary sync / status projection maintains it and the full payload may not carry it.
+    const carried = {};
+    for (const key of ['lastAttempt', 'status']) if (key in existing) carried[key] = existing[key];
+    writeFileSync(sliceJsonPath, JSON.stringify({ ...carried, ...full }, null, 2), 'utf-8');
   } catch (err) {
     // The context name we sent is stale: re-read the slice list from the board and try once more.
     if (!retried && /CONTEXT_NOT_FOUND/.test(err.message)) {
