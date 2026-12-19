@@ -1,6 +1,6 @@
 ---
 name: build-automation
-description: Implement an automation slice in Rattle (Rust dialect): a pure react function that derives the commands to issue from the event history (todo-list style, idempotent), dispatches them through the existing command handlers, and one #[test] per GWT scenario. In the verified stack this slice type is tested only, not proved.
+description: "Implement an automation slice in Rattle (Rust dialect): a pure react function that derives the commands to issue from the event history (todo-list style, idempotent), dispatches them through the existing command handlers, and one #[test] per GWT scenario. In the verified stack this slice type is tested only, not proved."
 ---
 
 # Build Automation Slice

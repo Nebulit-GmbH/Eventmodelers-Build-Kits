@@ -1,6 +1,6 @@
 ---
 name: build-state-view
-description: Implement a read slice in Rattle (Rust dialect): a read-model row struct, a pure project function folding the event history into rows, a query function, and one #[test] per GWT scenario. In the verified stack this slice type is tested only, not proved.
+description: "Implement a read slice in Rattle (Rust dialect): a read-model row struct, a pure project function folding the event history into rows, a query function, and one #[test] per GWT scenario. In the verified stack this slice type is tested only, not proved."
 ---
 
 # Build State View Slice
