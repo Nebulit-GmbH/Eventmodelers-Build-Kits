@@ -49,10 +49,13 @@ export async function latestPublishedVersion({ cachePath, now = Date.now(), fetc
 }
 
 // A loud banner, so a stale CLI is not missed among the startup output — an old CLI can lack
-// features the board expects (e.g. chat), and npx happily reuses a cached copy. Bold yellow
-// when stderr is a terminal (NO_COLOR respected); plain box otherwise, so piped output stays clean.
+// features the board expects (e.g. chat), and npx happily reuses a cached copy. Only the yellow
+// frame is coloured; the text inside keeps the terminal's own foreground (bold), so it stays readable
+// on light and dark themes alike. NO_COLOR is respected; plain box when piped.
 function updateBanner(currentVersion, latestVersion) {
-  const paint = process.stderr.isTTY && !process.env.NO_COLOR ? (t) => `\x1b[1;33m${t}\x1b[0m` : (t) => t;
+  const color = process.stderr.isTTY && !process.env.NO_COLOR;
+  const frame = color ? (t) => `\x1b[33m${t}\x1b[0m` : (t) => t;
+  const text = color ? (t) => `\x1b[1m${t}\x1b[0m` : (t) => t;
   const lines = [
     '!!  UPDATE REQUIRED — YOUR EVENTMODELERS CLI IS OUT OF DATE  !!',
     '',
@@ -70,8 +73,8 @@ function updateBanner(currentVersion, latestVersion) {
   ];
   const width = Math.max(...lines.map((l) => l.length));
   const bar = '█'.repeat(width + 6);
-  const body = lines.map((l) => `██ ${l.padEnd(width)} ██`);
-  return paint(['', bar, ...body, bar, ''].join('\n'));
+  const body = lines.map((l) => `${frame('██')} ${text(l.padEnd(width))} ${frame('██')}`);
+  return ['', frame(bar), ...body, frame(bar), ''].join('\n');
 }
 
 // Hint lines for everything that's behind: this CLI against npm, and each installed kit
