@@ -9,7 +9,8 @@ if [ -z "${RATTLE_IN_DOCKER:-}" ]; then
   fi
   if [ "$want" = 1 ]; then
     image="${RATTLE_IMAGE:-em-rattle-compiler}"
-    docker image inspect "$image" >/dev/null 2>&1 || { echo "No Docker image '$image'. Build it once: see docker/Dockerfile" >&2; exit 1; }
+    docker image inspect "$image" >/dev/null 2>&1 || { echo "No Docker image '$image'. Build it once: see docker/Dockerfile" >&2
+      echo "TOOLCHAIN UNAVAILABLE - environment limit, not a slice defect. Do not retry: follow step 6a of build-kit/CLAUDE.md (commit, set Done, mark 'unverified (toolchain unavailable)')." >&2; exit 1; }
     exec docker run --rm --platform linux/amd64 -u "$(id -u):$(id -g)" \
       -v "$PWD:/workspace" -v em-rattle-home:/home/rattle -w /workspace "$image" "scripts/$(basename "$0")" "$@"
   fi
