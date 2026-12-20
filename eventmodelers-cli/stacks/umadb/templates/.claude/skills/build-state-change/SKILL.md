@@ -36,7 +36,7 @@ Read `.build-kit/.slices/{context}/{slicename}/slice.json`. Extract, and use **o
 - `specifications[]` (GWT scenarios) → one test method per scenario
 - The DCB tags — **both** the command field(s) with `idAttribute: true` **and** every field with
   `tag: true` become tag(s) the command's Query and the resulting event are both scoped to (see Step 1/Step 3)
-- **businessRules** (optional) — the slice's general business rules (markdown). They are general context only: the GWT `specifications[]` are the concrete, stronger source, so derive behaviour and tests from them. Read the rules first to understand the intent; where a scenario contradicts a rule, follow the scenario and flag the gap (a comment or a note in your progress log) instead of silently resolving it. A rule that no scenario illustrates is a gap too: note it, don't invent behaviour.
+- **businessRules** (optional) — the slice's general business rules (markdown). They are general context only: the GWT `specifications[]` are the concrete, stronger source, so derive behaviour and tests from them. Read the rules first to understand the intent; where a scenario contradicts a rule, follow the scenario and flag the gap (a code comment, or a `learn` entry if it is reusable) instead of silently resolving it. A rule that no scenario illustrates is a gap too: note it, don't invent behaviour.
 - `storylines[]` (optional, may be absent) → narrated walkthroughs with ordered `elements[]`
   "beats"; see Step 7b for how a COMMAND beat in one of these can add a supplementary test
 
