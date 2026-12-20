@@ -24,6 +24,8 @@ mcp__eventmodelers__get_slice_data { "boardId": "$BOARD_ID", "contextName": "<CH
 
 ## Step 3 — Derive the real use cases, per slice
 
+If the slice has `businessRules` (returned with the `specs` projection), they are part of what its logic has to do: every stated rule is a use case that needs a concrete scenario, and a rule without one goes into `missing`. The scenarios stay the measure — a rule only counts as covered by a scenario that shows it with concrete events and values.
+
 Work out what the slice's business logic actually has to do, from its command / read model / automation, fields, dependencies and the events involved:
 
 - the happy path(s) and meaningful variants of them,

@@ -43,6 +43,7 @@ From the slice definition, extract:
   - `processorId` — unique kebab-case identifier
 - **commands[]** — command data fields
 - **events[]** — events emitted by the command
+- **businessRules** (optional) — the slice's general business rules (markdown). They are general context only: the GWT `specifications[]` are the concrete, stronger source, so derive behaviour and tests from them. Read the rules first to understand the intent; where a scenario contradicts a rule, follow the scenario and flag the gap (a comment or a note in your progress log) instead of silently resolving it. A rule that no scenario illustrates is a gap too: note it, don't invent behaviour.
 - **storylines[]** (optional) — narrated walkthroughs; see the note in Step 2
 > **Slice documentation**: the slice's own `description` (slice.json, top level — markdown with the general rules and information about the slice) states what the slice covers and which rules apply. Read it before building; its rules, defaults and constraints are requirements like the specifications (never override them, never invent beyond them), and an `## Implementation Guidelines` section in it is to be followed. Absent when the slice has none.
 

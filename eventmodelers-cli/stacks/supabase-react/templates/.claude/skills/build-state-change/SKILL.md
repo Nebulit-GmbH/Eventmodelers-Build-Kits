@@ -71,6 +71,7 @@ Extract:
 - **screens[]** — the actor `SCREEN` element(s) that trigger this command, if any. Empty when the
   command has no UI trigger (rare — build the component from fields alone in that case, skip Step
   2).
+- **businessRules** (optional) — the slice's general business rules (markdown). They are general context only: the GWT `specifications[]` are the concrete, stronger source, so derive behaviour and tests from them. Read the rules first to understand the intent; where a scenario contradicts a rule, follow the scenario and flag the gap (a comment or a note in your progress log) instead of silently resolving it. A rule that no scenario illustrates is a gap too: note it, don't invent behaviour.
 - **specifications[]** and **storylines[]** (optional) — GWT scenarios / board walkthroughs. These
   describe how the slice should **behave** — read them in full (Step 3a) to understand the outcomes
   and states the UI must present. The business logic itself lives in the backend; the UI does not implement it.

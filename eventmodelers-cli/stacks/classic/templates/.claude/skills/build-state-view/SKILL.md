@@ -27,6 +27,7 @@ From the slice definition, extract:
 - **readmodels[]** / **projections[]** / **queries[]** — the read model(s) this slice serves, with their fields
 - the **events** feeding each read model — they tell you which persisted state the fields come from
 - **specifications[]** — test scenarios (given events → expected read model)
+- **businessRules** (optional) — the slice's general business rules (markdown). They are general context only: the GWT `specifications[]` are the concrete, stronger source, so derive behaviour and tests from them. Read the rules first to understand the intent; where a scenario contradicts a rule, follow the scenario and flag the gap (a comment or a note in your progress log) instead of silently resolving it. A rule that no scenario illustrates is a gap too: note it, don't invent behaviour.
 - **storylines[]** (optional) — present only when the board author built an explicit walkthrough for this flow; most slices have none. See "Storyline-derived tests" under Step 6.
 
 > **Slice documentation**: the slice's own `description` (slice.json, top level — markdown with the general rules and information about the slice) states what the slice covers and which rules apply. Read it before building; its rules, defaults and constraints are requirements like the specifications (never override them, never invent beyond them), and an `## Implementation Guidelines` section in it is to be followed. Absent when the slice has none.

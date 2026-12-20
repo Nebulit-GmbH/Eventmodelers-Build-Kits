@@ -108,6 +108,7 @@ Older versions of this skill wrote the completeness check as a markdown report r
 - [ ] Processors are identified
 - [ ] No circular dependencies
 - [ ] All scenarios have data sources
+- [ ] Every business rule of a slice (`businessRules`) is illustrated by a concrete GWT scenario; where they differ, the scenario is the source of truth and the difference is reported
 - [ ] **Workflow step contracts defined for each step**
 - [ ] **Each contract has explicit preconditions**
 - [ ] **Each contract has explicit postconditions**

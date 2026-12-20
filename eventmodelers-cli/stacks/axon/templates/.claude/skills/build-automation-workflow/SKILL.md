@@ -30,6 +30,8 @@ New workflow slices live under
 
 > **Comments & description**: Each element in the slice carries a `comments: string[]` array and a `description` field. Use these as implementation hints. When done, resolve each used comment: `POST <BASE_URL>/api/org/<ORG_ID>/boards/<BOARD_ID>/nodes/<nodeId>/comments/<commentId>/resolve` (get IDs first via GET on same path).
 
+> **Business rules**: slice.json may carry a top-level `businessRules` (markdown) — the slice's *general* business rules. They are context only: the GWT `specifications[]` are the concrete, stronger source, so derive behaviour and tests from the scenarios. Where a scenario contradicts a rule, follow the scenario and flag the gap (comment or progress note) instead of silently resolving it; a rule no scenario illustrates is a gap too — note it, don't invent behaviour.
+
 Read `.build-kit/CLAUDE.md` and check whether the project already uses AF5 Workflows. Look for:
 
 - A `WorkflowModule` bean in any `@Configuration` class (not needed under Spring — the starter discovers `@Workflow` beans)

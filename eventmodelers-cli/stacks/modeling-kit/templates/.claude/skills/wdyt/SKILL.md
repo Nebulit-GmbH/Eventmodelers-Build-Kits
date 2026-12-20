@@ -62,6 +62,8 @@ Keep track of:
 
 ## Step 3 — Analyse from a business perspective
 
+**Business rules and scenarios.** If a slice has `businessRules` (the general rules the business wrote in its spec lane), read them first — they tell you what the business intends. Then judge the scenarios against them: the GWT scenarios are the concrete, much stronger statement, so ask where a rule has **no scenario with a concrete example** (including the case where it is violated), where a scenario **contradicts or goes beyond** the rule, and where a rule is too vague to produce an example. Phrase these as business questions ("what exactly happens when …?"), never quote a rule back as an error.
+
 For every slice, think through the following question categories. Generate specific, pointed questions — not generic filler. If a question doesn't apply to a slice, skip it.
 
 **Language rule — enforced across all categories and the summary:**

@@ -63,6 +63,16 @@ narrated lifecycle, GWT covers everything else about that read model.
 A storyline threads all three beats into one walkthrough; three separate GWTs could each assert one
 transition but not the lifecycle.
 
+## Business Rules — General Context, Scenarios Are Stronger
+
+A slice's spec lane can carry **general business rules** (`businessRules`, markdown — the brown "Rules" row on the board; `get_slice_data` returns it with the `specs` projection). Read them before elaborating: they tell you the intent and the rules the scenarios must show.
+
+- **The scenarios are the specification.** Rules are general; GWT scenarios give the concrete examples, with real events, commands and values, and that is what generated code and tests follow. Never leave a rule living only as prose.
+- **Every rule needs at least one scenario that illustrates it** — preferably the success case plus the boundary or rejection case that proves the rule (an `expectError` scenario for a prohibition, a value on each side of a limit).
+- **Where a scenario and a rule disagree, the scenario wins** — but don't resolve it silently: tell the user (or post a comment) that the rule text and the scenario differ, so one of them gets corrected.
+- A scenario that exercises behaviour no rule mentions is fine, but if it looks like an unwritten rule, point it out.
+- Don't copy rules into `contextNote` and don't write rule text yourself unless asked to: the rules row belongs to the business.
+
 ## Notes — Last Resort Only
 
 A scenario can carry a `contextNote` (markdown), and a storyline can hold note beats
@@ -590,6 +600,7 @@ After posting, tell the user:
 **Per read model — this is a separate, equally mandatory pass, not an afterthought of the command pass above:**
 - [ ] **Essential example values filled (blocking — no exceptions)** — every value the rule decides on, the ids linking the steps and the asserted outcome carry a concrete `example` on their step; every other field left empty, so it is clear which data is relevant; a scenario whose values only appear in its note is not done
 - [ ] **No bare steps (blocking)** — no scenario has an empty `given`/`context` while its rule depends on prior state, and no `when` command or `then` step without its essential values; a rule that lives only in the `contextNote` is moved onto the steps
+- [ ] **Business rules illustrated** — if the slice has `businessRules`, every rule is shown by at least one concrete scenario (success and the rejection/boundary case), and any scenario-vs-rule conflict was reported, not silently resolved
 - [ ] **Notes carry nothing an element could** — every `contextNote` and note beat holds only background no event, command field or read model can express; anything else is moved into `given`/`when`/`then`/`context` and the note removed
 - [ ] **Every READMODEL on the board has at least one view scenario** — GWT (`given`: source EVENTs, `when`: empty, `then`: the READMODEL) or a storyline. A model with dozens of command scenarios and 0 read-model scenarios is not a complete Step 7 — it's easy to walk away thinking coverage is thorough because the command side looks exhaustive, so check the read-model side explicitly before reporting this step done.
 - [ ] **Population scenario** — the view shows correct data after its source event(s)

@@ -28,6 +28,8 @@ Append Given-When-Then scenario(s) to a column's spec node — the node is creat
 { title: 'OrderPlaced', type: 'EVENT', fields: [{ name: 'orderId', example: 'o-42' }, { name: 'placedAt', example: '2026-10-12' }] }
 ```
 
+**Business rules** are a separate, general text per spec lane (markdown, `meta.businessRules` on the SCENARIO node; shown as the brown "Rules" row, always the first row of the lane). Slice data returns it as the slice's `businessRules` (projections `specs` and `fields`, and the full export). Treat it as general context: the GWT scenarios are the concrete, much stronger specification — every rule should be illustrated by at least one scenario, and where a scenario contradicts a rule the scenario wins and the difference is reported. There is no write endpoint for it yet; the business edits it on the board.
+
 `fields` is what the board shows on the step and what generated tests use as the scenario's data. Fill the values the scenario depends on (what the rule decides on, linking ids, the asserted outcome) and leave the rest out, so it is clear which data is relevant — a value that only appears in `contextNote` is not part of the specification.
 
 A step given as `{title, type}` is resolved server-side, so the names you already know need **no `get_spec_info`/`get_nodes` call first**. A title matching more than one element is rejected (`SCENARIO_ITEM_AMBIGUOUS`) with the candidates rather than guessed at, and resolution runs before anything is written — a bad name leaves no empty spec node behind.
