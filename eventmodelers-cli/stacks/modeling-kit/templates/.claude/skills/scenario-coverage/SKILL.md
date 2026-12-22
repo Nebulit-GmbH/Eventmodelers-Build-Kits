@@ -60,6 +60,8 @@ Work out what the slice's logic has to do, from its command / read model / autom
 
 For every uncovered use case, and at least one for every uncovered rule, add an entry to `missing`: a short `title` and, where the model lets you say it, `given`, `when`, `then` (one short plain sentence each, in the model's vocabulary, concrete values only if the model has them). Each tests exactly one thing, with only the Given that this one thing needs. Max 10 entries, most important first.
 
+Add `elements` to every `missing` entry: the same scenario as elements of the model, so the board can create it in one click. `given`: the events that have happened; `when`: the command, or for a read model slice the read model that is queried; `then`: the resulting events or read models; `rejected`: the reason, instead of `then`, when the command is refused. Copy each title exactly as the `fields` projection gives it, spelling and capitals included. Name only elements that exist: if the scenario needs one that does not, leave it out here and say it in the prose.
+
 ## Step 5 — Store it
 
 Once per spec node, after any change you made to its scenarios or rules:
@@ -71,7 +73,8 @@ mcp__eventmodelers__submit_coverage_report {
   "percentage": 78,
   "rules": [ { "rule": "A bike can only be rented once at a time", "scenarios": ["Reject a rented bike"] }, { "rule": "At most 3 rentals per customer", "scenarios": [] } ],
   "hints": [ { "scenario": "Reject a rented bike", "text": "It says the bike is rented, but its Given rents another bike." } ],
-  "missing": [ { "title": "Reject a fourth rental", "given": "a customer has 3 rentals", "when": "they rent a fourth bike", "then": "the rental is rejected" } ],
+  "missing": [ { "title": "Reject a fourth rental", "given": "a customer has 3 rentals", "when": "they rent a fourth bike", "then": "the rental is rejected",
+                 "elements": { "given": ["Bike Rented"], "when": "Rent Bike", "then": [], "rejected": "rental limit reached" } } ],
   "run": "<the value given with the request>"
 }
 ```
