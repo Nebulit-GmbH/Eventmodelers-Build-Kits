@@ -13,7 +13,7 @@ Prefer `mcp__eventmodelers__*` tools when available. Only the coverage value is 
 
 From `$ARGUMENTS` or the request: either **one specification lane** (a node id — check only the slice it belongs to) or a **chapter** (timeline title); neither given = every chapter. If a name matches several, ask.
 
-The request may also give a `builtFrom` and a `run` value, and additional instructions. Follow the instructions, and keep the two values for Step 5.
+The request may also give a `run` value and additional instructions. Follow the instructions, and keep the value for Step 5.
 
 Judge every check anew: an earlier result stored on the node is replaced, never copied, even if nothing seems to have changed.
 
@@ -62,24 +62,27 @@ For every uncovered use case, and at least one for every uncovered rule, add an 
 
 ## Step 5 — Store it
 
-Read the spec node first (`get_node`) and keep its whole existing `meta`; set only `data.coverage`, preserving anything else already in `data`:
+Once per spec node, after any change you made to its scenarios or rules:
 
 ```
-"data": { "coverage": {
+mcp__eventmodelers__submit_coverage_report {
+  "boardId": "$BOARD_ID",
+  "nodeId": "<SPEC_NODE_ID>",
   "percentage": 78,
   "rules": [ { "rule": "A bike can only be rented once at a time", "scenarios": ["Reject a rented bike"] }, { "rule": "At most 3 rentals per customer", "scenarios": [] } ],
   "hints": [ { "scenario": "Reject a rented bike", "text": "It says the bike is rented, but its Given rents another bike." } ],
   "missing": [ { "title": "Reject a fourth rental", "given": "a customer has 3 rentals", "when": "they rent a fourth bike", "then": "the rental is rejected" } ],
-  "builtFrom": "current"
-} }
+  "run": "<the value given with the request>"
+}
 ```
+
+Without MCP: `POST <BASE_URL>/api/org/<ORG_ID>/boards/<BOARD_ID>/nodes/<SPEC_NODE_ID>/coverage` with the same body, without `boardId` and `nodeId`.
 
 - `rules`: every statement of the business rules with the titles of the scenarios covering it (none written: `[]`).
 - `hints`: one plain sentence each; leave `scenario` out if it is not about one. Empty lists stay empty lists.
-- `builtFrom`: the value given with the request, unchanged. If none was given, or you changed scenarios or rules in this run, write `"current"` — the board replaces it with the real value.
 - `run`: the value given with the request, unchanged; leave it out if none was given.
 
-Send it as a `node:changed` event for the spec node (`changedAttributes: ["data"]`, `meta` = existing meta + `data`, `meta.type` "SCENARIO") with `mcp__eventmodelers__submit_node_events`, or via `POST <BASE_URL>/api/org/<ORG_ID>/boards/<BOARD_ID>/nodes/events` with the same body. Writing again replaces the old value. Call it your review, never proven.
+Never write `data.coverage` with a node event: only this call records what the report was made from. Writing again replaces the old report. Call it your review, never proven.
 
 ## Step 6 — Report
 
