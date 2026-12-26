@@ -1,6 +1,6 @@
 ---
 name: scenario-coverage
-description: Calculate how much of each slice's business logic its Given/When/Then scenarios cover, for one chapter (or all), check its business rules and scenarios, and store the result on the slice's specification node as `meta.data.coverage` — percentage, which scenarios cover each business rule, findings, and the scenarios still missing. The canvas shows it on the spec lane.
+description: Calculate how much of each slice's business logic its Given/When/Then scenarios cover, for one chapter (or all), check its business rules and scenarios, and store the result on the slice's specification node as `meta.data.coverage` — percentage, which scenarios cover each business rule, findings, the scenarios still missing, and the "I wonder what would happen if …" questions that uncover edge cases. The canvas shows it on the spec lane.
 ---
 
 # Scenario Coverage
@@ -13,7 +13,7 @@ Prefer `mcp__eventmodelers__*` tools when available. Only the coverage value is 
 
 From `$ARGUMENTS` or the request: either **one specification lane** (a node id — check only the slice it belongs to) or a **chapter** (timeline title); neither given = every chapter. If a name matches several, ask.
 
-The request may also give a `run` value and additional instructions. Follow the instructions, and keep the value for Step 5.
+The request may also give a `run` value and additional instructions. Follow the instructions, and keep the value for Step 6.
 
 Judge every check anew: an earlier result stored on the node is replaced, never copied, even if nothing seems to have changed.
 
@@ -52,17 +52,49 @@ Work out what the slice's logic has to do, from its command / read model / autom
 
 - the happy path(s) and meaningful variants of them,
 - each business rule and every way the business would reject or alter the outcome,
-- every distinct event outcome of a command; for a read model, each distinct projection behaviour (what appears, changes, disappears).
+- every distinct event outcome of a command; for a read model, each distinct projection behaviour (what appears, changes, disappears),
+- the edge cases Step 5 finds whose outcome the model already decides. Do Step 5 before you calculate.
 
 **Only meaningful scenarios count**, both as existing and as missing: would a domain expert care that this case behaves as specified? No framework or technical behaviour (null checks, type errors, malformed JSON, "field is empty" with no rule behind it), nothing that can never occur in the process.
 
 `percentage = round(100 × covered meaningful use cases ÷ all meaningful use cases)`. A slice with no business logic to speak of (a pure pass-through) with one scenario is 100; with no use cases derivable, don't write a value — unless the request gave a `run` value: then always store a result, with `percentage` 0 and a hint saying why no use case can be derived. Don't round up to look good.
 
-For every uncovered use case, and at least one for every uncovered rule, add an entry to `missing`: a short `title` and, where the model lets you say it, `given`, `when`, `then` (one short plain sentence each, in the model's vocabulary, concrete values only if the model has them). Each tests exactly one thing, with only the Given that this one thing needs. Max 10 entries, most important first.
+For every uncovered use case, and at least one for every uncovered rule, add an entry to `missing`: a short `title` and, where the model lets you say it, `given`, `when`, `then` (one short plain sentence each, in the model's vocabulary, concrete values only if the model has them). Each tests exactly one thing, with only the Given that this one thing needs. Max 10 of these entries, most important first; the questions of Step 5 come after them.
 
 Add `elements` to every `missing` entry: the same scenario as elements of the model, so the board can create it in one click. `given`: the events that have happened; `when`: the command, or for a read model slice the read model that is queried; `then`: the resulting events or read models; `rejected`: the reason, instead of `then`, when the command is refused. Copy each title exactly as the `fields` projection gives it, spelling and capitals included. Name only elements that exist: if the scenario needs one that does not, leave it out here and say it in the prose.
 
-## Step 5 — Store it
+## Step 5 — "I wonder what would happen if …"
+
+The rules and scenarios show what somebody already thought of. Now look for what nobody did: go through the slice like a curious domain expert and ask "I wonder what would happen if …". Start from what is on the board, not from a generic list:
+
+- **State:** each event of the chapter that touches the same thing: what if it has already happened, has not happened yet, or was undone (cancelled, returned, expired) before this step?
+- **Again:** what if the same person does it twice, or does it again after it was undone or rejected?
+- **Limits:** for each number, date or amount a rule decides on: what if it is exactly at the limit? What if the limit changes while something is already running?
+- **Two at once:** what if two people want the same thing, or someone else changes it between looking at the screen and deciding?
+- **Time:** what if it comes too late, too early, or the next step never comes?
+- **Part of it:** what if only some of it applies: a part delivered, paid or returned?
+- **Rules together:** what if two rules both apply and want different outcomes?
+- **Read model:** what if there is nothing to show yet, events arrive for something already removed, or a later event contradicts what is shown?
+- **Automation:** what if the work on its list was already done, is no longer wanted, or fails at the other side?
+
+Keep a question only if all of these hold:
+
+- it can really happen in this process, and you can say which events lead there,
+- a domain expert would have to think about it, or a wrong answer would cost someone something,
+- the answer could change the outcome of **this** slice. If another slice decides it, ask it there, once,
+- no scenario, business rule or other `missing` entry answers it already,
+- it is about the business, not technology (no timeouts, retries, null values, server failures).
+
+Two good questions beat ten far-fetched ones: max 5 per slice, and none if none holds up. "What if the bike is reported stolen while it is rented?" is good for the return slice when the chapter has both events; "What if the customer enters a negative number?" is not.
+
+Each question is an entry in `missing`, with the question as its `title`, starting with "What if". Then:
+
+- **The model decides the outcome** (a rule or the flow leaves only one answer): an ordinary missing scenario, with `then` and `elements` as in Step 4. It counts as an uncovered use case in the percentage.
+- **The model does not decide it:** fill `given` and `when`, and let `then` name the open decision with its plausible answers ("Open: is the return rejected, or accepted with a fee?"). In `elements` give only `given` and `when`, neither `then` nor `rejected`. Never pick an answer yourself, and leave it out of the percentage: an undecided question is not a gap in the scenarios.
+
+If the request asks you to add a scenario whose `then` is open, the additional input given with it is the answer. Without an answer do not write the scenario: keep the question in `missing`.
+
+## Step 6 — Store it
 
 Once per spec node, after any change you made to its scenarios or rules:
 
@@ -74,7 +106,9 @@ mcp__eventmodelers__submit_coverage_report {
   "rules": [ { "rule": "A bike can only be rented once at a time", "scenarios": ["Reject a rented bike"] }, { "rule": "At most 3 rentals per customer", "scenarios": [] } ],
   "hints": [ { "scenario": "Reject a rented bike", "text": "It says the bike is rented, but its Given rents another bike." } ],
   "missing": [ { "title": "Reject a fourth rental", "given": "a customer has 3 rentals", "when": "they rent a fourth bike", "then": "the rental is rejected",
-                 "elements": { "given": ["Bike Rented"], "when": "Rent Bike", "then": [], "rejected": "rental limit reached" } } ],
+                 "elements": { "given": ["Bike Rented"], "when": "Rent Bike", "then": [], "rejected": "rental limit reached" } },
+               { "title": "What if a customer rents again while an earlier rental is overdue?", "given": "a customer has a rental that is overdue", "when": "they rent another bike", "then": "Open: is the rental rejected until the bike is back, or accepted?",
+                 "elements": { "given": ["Bike Rented", "Rental Overdue"], "when": "Rent Bike" } } ],
   "run": "<the value given with the request>"
 }
 ```
@@ -87,8 +121,8 @@ Without MCP: `POST <BASE_URL>/api/org/<ORG_ID>/boards/<BOARD_ID>/nodes/<SPEC_NOD
 
 Never write `data.coverage` with a node event: only this call records what the report was made from. Writing again replaces the old report. Call it your review, never proven.
 
-## Step 6 — Report
+## Step 7 — Report
 
 **If the request says to post nothing in the chat, post nothing** — no summary, no table, no question. Otherwise:
 
-For one lane: two or three sentences — the percentage, uncovered rules and findings. For a chapter: a `table` snippet (columns Slice · Coverage · Missing; slice as a link to its node), plus a one-line summary: slices rated, average, the lowest three. Always include a plain `text`.
+For one lane: two or three sentences — the percentage, uncovered rules and findings, then the "What if" questions, open ones first. For a chapter: a `table` snippet (columns Slice · Coverage · Missing; slice as a link to its node), plus a one-line summary: slices rated, average, the lowest three, and the open "What if" questions most worth discussing (max 3). Always include a plain `text`.
