@@ -14,7 +14,7 @@
 FROM node:22-slim
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git curl ca-certificates xz-utils zstd libatomic1 \
+ && apt-get install -y --no-install-recommends git curl ca-certificates xz-utils zstd unzip libatomic1 \
  && rm -rf /var/lib/apt/lists/*
 
 # All agent CLIs; AGENT (claude, opencode, codex, gemini, hermes or kiro) picks the one that runs.
@@ -53,7 +53,7 @@ ENV PATH=/home/node/.local/bin:$PATH
 
 # Kiro CLI installs per user into ~/.local/bin (already on PATH). Headless auth is KIRO_API_KEY (Kiro Pro and up),
 # forwarded from the caller's shell at run time: nothing is baked in. KIRO_CLI_SKIP_SETUP skips the interactive
-# first-run setup; zstd above is what the installer's tarball needs.
+# first-run setup; unzip above is what the installer needs.
 RUN curl -fsSL https://cli.kiro.dev/install | KIRO_CLI_SKIP_SETUP=1 bash \
  && kiro-cli --version
 
