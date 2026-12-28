@@ -8,6 +8,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FetchAuthError, runFetch } from '../../lib/fetch.js';
 import { SKILL_SRC, VENDOR_FILES, assemble, plan, status } from './local-build.js';
+import { screenCssOf } from '../../stacks/modeling-kit/templates/.claude/skills/prototype/assets/screen-css.mjs';
 import { serve, watchModel } from './serve.js';
 import { resolveAcpAgent } from '../../shared/build-kit/lib/acp-session.js';
 import { createEmptyPrototype } from './empty.js';
@@ -323,8 +324,7 @@ async function fetchScreens(cwd, cfg, ids) {
     if (!res.ok) throw new Error(`Reading screens failed: HTTP ${res.status} ${await res.text()}`);
     for (const node of await res.json()) {
       const meta = typeof node.meta === 'string' ? JSON.parse(node.meta) : node.meta || {};
-      const frameworks = meta.cssFrameworks || node.cssFrameworks || node.data?.cssFrameworks || [];
-      screens[node.id] = { type: node.type || meta.type, title: meta.title || node.data?.title || node.title || '', pages: meta.pages || null, marks: meta.marks || null, cssFrameworks: frameworks };
+      screens[node.id] = { type: node.type || meta.type, title: meta.title || node.data?.title || node.title || '', pages: meta.pages || null, marks: meta.marks || null, ...screenCssOf(node, meta) };
     }
     await Promise.all(Object.entries(screens).filter(([, s]) => !s.pages).map(async ([id, s]) => {
       const res = await fetch(`${api}/images/${id}/description`, { headers });

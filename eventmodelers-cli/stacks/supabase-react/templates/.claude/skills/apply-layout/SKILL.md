@@ -45,7 +45,7 @@ mcp__eventmodelers__get_node { "boardId": "<BOARD_ID>", "nodeId": "<screens[0].i
 ```
 
 The markup is in `meta.pages` (HTML strings; for a multi-step flow one per step — the layout is
-`meta.pages[0]` unless a UI prompt names another). Also read `cssFrameworks`. Never trust the JSX already
+`meta.pages[0]` unless a UI prompt names another). Also read `cssFrameworks` (a framework id) and `stylesheetUrls` (the user's own stylesheets), both on `node.data`. Never trust the JSX already
 in the repo; the board is the source.
 
 If this project has `.claude/skills/learn-styleguide/`, read its references first: the mockup gives

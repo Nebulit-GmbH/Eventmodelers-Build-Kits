@@ -5,18 +5,12 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { skeleton } from '../../stacks/modeling-kit/templates/.claude/skills/prototype/assets/scaffold.mjs';
+import { cssTags, pageCss } from '../../stacks/modeling-kit/templates/.claude/skills/prototype/assets/screen-css.mjs';
 import { loadScreens, loadSlices, paths, readJson, sliceHash, writeJson } from './state.js';
 
 const PKG = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const SKILL_SRC = join(PKG, 'stacks', 'modeling-kit', 'templates', '.claude', 'skills', 'prototype');
 const ASSETS = join(SKILL_SRC, 'assets');
-
-const CSS = {
-  bulma: '<link rel="stylesheet" href="/vendor/bulma-0.9.4.css" />',
-  bootstrap: '<link rel="stylesheet" href="/vendor/bootstrap-5.3.3.css" />',
-  tailwind: '<script src="/vendor/tailwind-play-3.4.16.js"></script>',
-  none: '',
-};
 
 /** The slice blocks in an assembled page: [{ id, title, hash, block }]. */
 export function blocksIn(html) {
@@ -35,14 +29,9 @@ export function plan(cwd) {
   const state = readJson(p.state, {});
   const screens = loadScreens(p);
   const byId = Object.fromEntries((existsSync(p.page) ? blocksIn(readFileSync(p.page, 'utf8')) : []).map((b) => [b.id, b]));
-  const votes = {};
+  const shown = [];
   const slices = loadSlices(p).map(({ slice }, order) => {
-    for (const s of (slice.screens || []).map((x) => screens[x.linkedId || x.id])) {
-      if (s && s.pages) {
-        const f = (s.cssFrameworks || [])[0] || 'bulma';
-        votes[f] = (votes[f] || 0) + 1;
-      }
-    }
+    shown.push(...(slice.screens || []).map((x) => screens[x.linkedId || x.id]));
     const hash = sliceHash(slice, screens);
     const before = byId[slice.id];
     return {
@@ -52,9 +41,8 @@ export function plan(cwd) {
   });
   const current = new Set(slices.map((s) => s.id));
   const removed = Object.values(byId).filter((b) => !current.has(b.id)).map(({ id, title }) => ({ id, title }));
-  const cssFramework = Object.entries(votes).sort((a, b) => b[1] - a[1])[0]?.[0] || 'bulma';
   const context = state.context || '';
-  return { context, contextId: context, baseline: Object.keys(byId).length ? 'local' : 'none', cssFramework, mixedFrameworks: Object.keys(votes).length > 1, slices, removed, byId };
+  return { context, contextId: context, baseline: Object.keys(byId).length ? 'local' : 'none', ...pageCss(shown), slices, removed, byId };
 }
 
 /** `plan`, plus the work folder the agent writes blocks into: the existing blocks copied (changed ones to patch), status.json written. */
@@ -109,7 +97,7 @@ export function assemble(cwd) {
   const escape = (s) => s.replace(/[&"<>]/g, (c) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[c]);
   const html = readFileSync(join(ASSETS, 'index.template.html'), 'utf8')
     .replaceAll('{{CONTEXT}}', escape(report.context))
-    .replace('<!-- @@CSS_FRAMEWORK@@', `${CSS[report.cssFramework] ?? CSS.bulma}\n  <!-- @@CSS_FRAMEWORK@@`)
+    .replace('<!-- @@CSS_FRAMEWORK@@', () => `${cssTags(report)}\n  <!-- @@CSS_FRAMEWORK@@`)
     .replace('/* @@RUNTIME@@ */', () => readFileSync(join(ASSETS, 'runtime.js'), 'utf8'))
     .replace(/(     ={20,} -->\n)(\n<!-- Load:)/, (_, end, load) => `${end}\n${blocks.join('\n\n')}\n${load}`);
   writeFileSync(p.page, html);
@@ -119,5 +107,5 @@ export function assemble(cwd) {
 /** The libraries the page loads from /vendor/ — downloaded from the app once, served locally. */
 export const VENDOR_FILES = [
   'react-18.3.1.production.min.js', 'react-dom-18.3.1.production.min.js', 'babel-standalone-7.24.7.min.js',
-  'bulma-0.9.4.css', 'bootstrap-5.3.3.css', 'tailwind-play-3.4.16.js',
+  'bulma-0.9.4.css', 'bulma-1.0.4.css', 'bootstrap-5.3.3.css', 'tailwind-play-3.4.16.js',
 ];

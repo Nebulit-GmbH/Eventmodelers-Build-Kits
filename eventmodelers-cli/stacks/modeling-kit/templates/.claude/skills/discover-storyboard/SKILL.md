@@ -302,7 +302,7 @@ This step must create the node and attach its content (HTML pages, or the screen
 
 **Default path — `renderMode == "html"` (use unless the user explicitly asked for screenshots/images in Step 2):**
 
-Reconstruct the captured screen as a real HTML/CSS fragment from `screen.capturedMarkup`, following the `html-screen` skill's page-design conventions (Step 3) — full-size markup, one self-contained fragment per page, no script/inline handlers, Bulma classes. Reproduce the real layout, labels, form fields, buttons, and any live data/status values seen on the actual page — this is a faithful reconstruction of the discovered screen, not a generic mockup.
+Reconstruct the captured screen as a real HTML/CSS fragment from `screen.capturedMarkup`, following the `html-screen` skill's page-design conventions (Step 3) — full-size markup, one self-contained fragment per page, no script/inline handlers, and the classes of the CSS the screen loads (its `cssFrameworks` and `stylesheetUrls`: those of a stored screen template or the board's existing screens; Bulma when there are none — `html-screen` Step 3). Reproduce the real layout, labels, form fields, buttons, and any live data/status values seen on the actual page — this is a faithful reconstruction of the discovered screen, not a generic mockup.
 
 ```
 mcp__eventmodelers__create_screen {

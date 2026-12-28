@@ -409,6 +409,13 @@ body {
    elements directly, so they never inherit the container's color. Markdown on a
    genuinely dark surface (DocModal's preview) deliberately omits
    `markdown-content` and keeps the generic rules instead. */
+/* The note's own text color (set inline as --sticky-body-text, e.g. white on red) must
+   reach headings in light mode too, where Bulma pins them to #363636. */
+.markdown-content.content h1, .markdown-content.content h2, .markdown-content.content h3,
+.markdown-content.content h4, .markdown-content.content h5, .markdown-content.content h6,
+.markdown-content.content strong {
+    color: var(--sticky-body-text);
+}
 [data-theme='dark'] .markdown-content.content,
 [data-theme='dark'] .markdown-content.content h1,
 [data-theme='dark'] .markdown-content.content h2,
@@ -1087,8 +1094,8 @@ hr {
 }
 
 .screendesign {
-    color: white !important;
-    background-color: #7a7a7a !important;
+    color: #333 !important;
+    background-color: #d4d4d8 !important;
 }
 
 .tree-node-item {
@@ -1153,3 +1160,6 @@ a.node-ref--missing {
 /* The arrow on a linked copy jumps to its original — make it read as a button. */
 .blue-link-arrow { border-radius: 4px; padding: 0 4px; transition: background-color 0.15s ease, transform 0.15s ease; }
 .blue-link-arrow:hover { background-color: rgba(59, 130, 246, 0.25); transform: translateX(2px); }
+
+/* a cell darkens a little under the mouse (the selected / connection-source cell stays yellow) */
+.timeline-cell--hoverable:hover { filter: brightness(0.93); }

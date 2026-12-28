@@ -151,7 +151,7 @@ lane concept, so the frontend path isn't a strict 1:1 mirror of it. `CommandTitl
 `title` verbatim (e.g. `ReserveBike.tsx`).
 
 **Markup**: translate the blueprint HTML from Step 2 into JSX **1:1** — same tags, same classes
-(the screen's `cssFrameworks` framework), same layout and copy. This is not a redesign; the screen *is*
+(they belong to the screen's CSS: the framework in `cssFrameworks`, the user's own in `stylesheetUrls`), same layout and copy. This is not a redesign; the screen *is*
 the design. Only change what must become dynamic:
 - A field's example value becomes that input's **initial/default** `value` only for what the user is
   *entering* (a new-record form). Anything the screen *displays* about an existing entity (names,
@@ -160,7 +160,7 @@ the design. Only change what must become dynamic:
 - `class`/`style`/structure otherwise stay exactly as drawn — except the board's own mark plumbing:
   drop every `data-em-mark-id` attribute and `em-mark`/`em-mark-<hex>` class (they only draw the
   highlight outline on the canvas; the app never ships it).
-- The classes only render correctly if the screen's CSS framework (`cssFrameworks`) is loaded in the app — see Step 7 (styles); don't hand-write CSS to compensate.
+- The classes only render correctly if the screen's CSS (`cssFrameworks`, `stylesheetUrls`) is loaded in the app — see Step 7 (styles); don't hand-write CSS to compensate.
 
 **Data binding — mockup text is sample data, not copy.** The example values drawn in a screen are
 placeholders from the model. Before translating, classify every piece of text/value in the fragment:
@@ -395,24 +395,30 @@ The mockup's classes only mean something with the CSS framework the board render
 app must load that same one. This runs on **every** slice (not just the first) and is idempotent —
 an existing project that is missing it gets fixed on its next build.
 
-1. **Detect** the framework the screen loads, from the node fetched in Step 2: `cssFrameworks` (one id).
-   If it isn't returned, infer it from the classes in `meta.pages` (`title`/`field`/`is-*` → bulma,
+1. **Detect** what the screen loads, from the node fetched in Step 2: `cssFrameworks` (on `node.data`) — one framework id — and
+   `stylesheetUrls` (next to it), the user's own stylesheets.
+   If neither is returned, infer it from the classes in `meta.pages` (`title`/`field`/`is-*` → bulma,
    `btn`/`form-control`/`col-*` → bootstrap, utility classes like `flex p-6` → tailwind). If the
-   screen loads **no** framework (`[]`, or nothing detectable), use Vite's default: change nothing —
-   skip this whole step, leave `index.html` and `src/index.css` as the template ships them.
+   screen loads **no** framework (`[]`, or nothing detectable) and has no `stylesheetUrls`, use Vite's default: change nothing —
+   skip this whole step, leave `index.html` and `src/index.css` as the template ships them. If there are
+   **`stylesheetUrls`**: add one `<link rel="stylesheet" href="…">` per URL to `index.html`'s
+   `<head>`, in that order, each only if it isn't there yet. With a framework in `cssFrameworks`, do item 2 as well: the user's
+   stylesheets must load after it. Without one, load **no framework**, skip item 2 and do item 3. Keep the
+   mockup's classes exactly: they come from these files, so never swap them for a framework's or re-create them by hand.
 2. **Ensure it's loaded exactly once, at the version the board uses.** First check *both* places: `grep -n -i "bulma\|bootstrap\|tailwind" index.html src/main.tsx package.json`.
    A scaffolded app already imports the framework from npm (`import 'bulma/css/bulma.min.css'` in `src/main.tsx`, `"bulma": "0.9.4"` in `package.json`) — then it **is** loaded:
    add **nothing**, and **never add a CDN link on top of it**. Two copies — above all two *versions* — override each other: Bulma 1.x sets `.title:has(+.subtitle){margin-bottom:0}` while
-   0.9.4 adds `.title+.subtitle{margin-top:-1.25rem}`, so the subtitle slides over the title. If the npm copy is not the board's pinned version (bulma **0.9.4**), pin it in
+   0.9.4 adds `.title+.subtitle{margin-top:-1.25rem}`, so the subtitle slides over the title. If the npm copy is not the board's pinned version (bulma **0.9.4**, or **1.0.4** when the screen's `cssFrameworks` is `["bulma1"]`), pin it in
    `package.json` (and run the install) instead of adding a second source; remove a CDN link that duplicates an npm import. Only when the framework is in neither place, add it to
    `index.html`'s `<head>`, same pinned version the board uses:
    - `bulma` → `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">`
+   - `bulma1` → `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/versions/bulma-no-dark-mode.min.css">` (npm: `bulma` `1.0.4`, import `bulma/css/versions/bulma-no-dark-mode.min.css`)
    - `bootstrap` → `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">`
    - `tailwind` → `<script src="https://cdn.tailwindcss.com/3.4.16"></script>`
 
    A *different* framework already there means two screens disagree: don't mix them — keep what's
    there and flag it via `request-feedback`.
-3. **Neutralise the Vite demo CSS** (only because a framework was detected). If `src/index.css` still holds the demo (it contains `#social` or
+3. **Neutralise the Vite demo CSS** (only because a framework or custom stylesheets were detected). If `src/index.css` still holds the demo (it contains `#social` or
    `--social-bg`), replace the whole file with `body { margin: 0; }` — the centred 1126px `#root`,
    dark-mode palette, `color-scheme: light dark`, grey text and 56px `h1` all fight the mockup. A file
    without those markers was already customised (or filled from `learn-styleguide`): leave it alone.

@@ -170,7 +170,7 @@ export function writeScreenPages(p, id, pages) {
   writeJson(join(dir, 'screen.json'), { ...rest, pages: index, pagesAreStrings: pages.every((x) => typeof x === 'string') });
 }
 
-/** Writes every screen into its own folder, pages as real .html files: { id: { type, title, pages, marks, cssFrameworks, sketch } }. */
+/** Writes every screen into its own folder, pages as real .html files: { id: { type, title, pages, marks, cssFrameworks, stylesheetUrls, sketch } }. */
 export function writeScreens(p, screens) {
   rmSync(p.screens, { recursive: true, force: true });
   for (const [id, s] of Object.entries(screens)) {

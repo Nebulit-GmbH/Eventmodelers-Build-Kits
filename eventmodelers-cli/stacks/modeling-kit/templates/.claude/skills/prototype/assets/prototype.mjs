@@ -26,6 +26,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { skeleton } from './scaffold.mjs';
+import { screenCssOf, cssTags, pageCss } from './screen-css.mjs';
 
 const ASSETS = dirname(fileURLToPath(import.meta.url));
 const [command, ...rest] = process.argv.slice(2);
@@ -118,8 +119,7 @@ async function status() {
     if (!res.ok) fail(`POST /nodes/query → ${res.status} ${await res.text()}`);
     for (const node of await res.json()) {
       const meta = typeof node.meta === 'string' ? JSON.parse(node.meta) : node.meta || {};
-      const frameworks = meta.cssFrameworks || node.cssFrameworks || (node.data && node.data.cssFrameworks) || [];
-      screens[node.id] = { type: node.type || meta.type, pages: meta.pages || null, marks: meta.marks || null, cssFrameworks: frameworks };
+      screens[node.id] = { type: node.type || meta.type, pages: meta.pages || null, marks: meta.marks || null, ...screenCssOf(node, meta) };
     }
     await Promise.all(
       Object.entries(screens)
@@ -145,11 +145,11 @@ async function status() {
 
   mkdirSync(join(WORK, 'data'), { recursive: true });
   mkdirSync(join(WORK, 'previous'), { recursive: true });
-  const frameworkVotes = {};
+  const shown = []; // every slice's screens: what most of them use is the page's CSS
   const generated = {};
   const slices = (fields.slices || []).map((slice, order) => {
     const own = (slice.screens || []).map((x) => screens[x.linkedId || x.id] || null);
-    for (const s of own) if (s && s.pages) frameworkVotes[(s.cssFrameworks || [])[0] || 'bulma'] = (frameworkVotes[(s.cssFrameworks || [])[0] || 'bulma'] || 0) + 1;
+    shown.push(...own);
     const h = hash({ slice, specs: specsById[slice.id] || null, screens: own });
     const before = byId[slice.id];
     if (before && before.hash === h) writeFileSync(join(BLOCKS, `${slice.id}.html`), before.block + '\n');
@@ -174,7 +174,6 @@ async function status() {
   });
   const current = new Set(slices.map((s) => s.id));
   const removed = existing.filter((b) => !current.has(b.id)).map(({ id, title }) => ({ id, title }));
-  const cssFramework = Object.entries(frameworkVotes).sort((a, b) => b[1] - a[1])[0]?.[0] || 'bulma';
 
   // Asked for by id (a chapter whose context has no name), the page still shows the chapter's own name — never the id.
   let contextName = fields.contextName || '';
@@ -187,7 +186,7 @@ async function status() {
 
   rmSync(join(WORK, 'questions.json'), { force: true }); // the questions are written afresh on every run (SKILL.md Step 5b), never carried over
 
-  const report = { context: contextName, contextId, baseline, cssFramework, mixedFrameworks: Object.keys(frameworkVotes).length > 1, slices, removed };
+  const report = { context: contextName, contextId, baseline, ...pageCss(shown), slices, removed };
   writeFileSync(join(WORK, 'status.json'), JSON.stringify(report, null, 2));
   for (const s of slices) console.log(`${s.state.padEnd(9)} ${s.hash}  ${s.id}  ${s.title}`);
   for (const r of removed) console.log(`removed   ${''.padEnd(16)}  ${r.id}  ${r.title}`);
@@ -196,13 +195,6 @@ async function status() {
   for (const s of slices.filter((x) => x.state !== 'unchanged')) console.log(`skeleton  ${s.title}: ${generated[s.id].specs} spec(s) generated${generated[s.id].needs.length ? `, ${generated[s.id].needs.length} need(s) by hand` : ''} → ${join(BLOCKS, `${s.id}.html`)}`);
   console.log(`Questions: this run writes ${join(WORK, 'questions.json')} afresh (SKILL.md Step 5b) and uploads — "nothing changed" does not skip the questions.`);
 }
-
-const CSS = {
-  bulma: '<link rel="stylesheet" href="/vendor/bulma-0.9.4.css" />',
-  bootstrap: '<link rel="stylesheet" href="/vendor/bootstrap-5.3.3.css" />',
-  tailwind: '<script src="/vendor/tailwind-play-3.4.16.js"></script>',
-  none: '',
-};
 
 function assemble() {
   const report = JSON.parse(readFileSync(join(WORK, 'status.json'), 'utf8'));
@@ -244,7 +236,7 @@ function assemble() {
   const questionsTag = questions.length ? `<script type="text/plain" data-em-questions>${JSON.stringify(questions).replace(/</g, '\\u003c')}</script>` : '';
   const html = readFileSync(join(ASSETS, 'index.template.html'), 'utf8')
     .replaceAll('{{CONTEXT}}', escape(report.context))
-    .replace('<!-- @@CSS_FRAMEWORK@@', `${CSS[report.cssFramework] ?? CSS.bulma}\n  <!-- @@CSS_FRAMEWORK@@`)
+    .replace('<!-- @@CSS_FRAMEWORK@@', () => `${cssTags(report)}\n  <!-- @@CSS_FRAMEWORK@@`)
     .replace('/* @@RUNTIME@@ */', () => readFileSync(join(ASSETS, 'runtime.js'), 'utf8'))
     .replace(/(     ={20,} -->\n)(\n<!-- Load:)/, (_, end, load) => `${end}\n${blocks.join('\n\n')}\n${questionsTag}\n${load}`);
   writeFileSync(PAGE, html);

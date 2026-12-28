@@ -12,7 +12,7 @@ The prototype is a reflection of the model. This skill is the only place a reque
 | What | Where |
 |---|---|
 | The model — one file per slice | `.slices/<context>/<slice>/slice.json` |
-| HTML screens and sketches, one folder per screen | `.prototype/screens/<node id>/` — `screen.json` (title, type, marks, css frameworks, sketch) and `page-1.html`, `page-2.html`, … |
+| HTML screens and sketches, one folder per screen | `.prototype/screens/<node id>/` — `screen.json` (title, type, marks, `cssFrameworks` — a framework id, `stylesheetUrls` — the user's own stylesheets, sketch) and `page-1.html`, `page-2.html`, … |
 | The model as last fetched or synced | `.prototype/baseline/<slice id>.json` — never edit |
 
 A slice's `screens[]` names the screen nodes it shows; the screen's folder is `linkedId` when set, else `id`.

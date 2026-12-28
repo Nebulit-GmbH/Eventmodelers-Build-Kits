@@ -70,7 +70,8 @@ This is the build trigger. Setting `InProgress` and building are one atomic step
      - `SCREEN_CHANGED`: re-fetch the live screen node (`get_node`, its `meta.pages` / `meta.marks`) —
        never trust the JSX already in the repo — and diff the existing component(s) against the marked
        (or whole, if unmarked) HTML: tags, classes, layout, copy, fields/buttons added, removed or
-       reordered, and `cssFrameworks`. Edit the components (and `src/pages/<ScreenTitle>.tsx`, for this
+       reordered, and `cssFrameworks` (a framework id) and `stylesheetUrls` (own stylesheets, after it — load exactly those in
+       `index.html`, drop what is no longer listed). Edit the components (and `src/pages/<ScreenTitle>.tsx`, for this
        slice's marked position only) until they match 1:1 and update `samples/`. Keep what already
        matches; do not regenerate the slice from scratch.
      - `ELEMENTS_CHANGED`: diff slice.json against the code field by field (fields,

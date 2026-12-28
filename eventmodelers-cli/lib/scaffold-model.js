@@ -2,8 +2,10 @@
 // `api` is `{ get(path), post(path, body) }` rooted at /api/org/:orgId/boards/:boardId, so this
 // stays testable without a server.
 
+import { screenCssOf, pageCss } from '../stacks/modeling-kit/templates/.claude/skills/prototype/assets/screen-css.mjs';
+
 const SCREEN_BATCH = 20;
-// Class names that only a Bulma mockup uses; any one in a screen's HTML means the screen is Bulma.
+// Class names that only a Bulma mockup uses. Decides only when no screen has its CSS chosen (`cssFrameworks`, `stylesheetUrls`).
 const BULMA_CLASS = /class="[^"]*\b(navbar|is-primary|modal-card|columns|box)\b/;
 
 // A route is only taken when the screen's description states one ("route /orders/:orderId").
@@ -41,7 +43,8 @@ export async function buildModel({ api, appTitle }) {
   const titleById = new Map([...screenIdByTitle].map(([title, id]) => [id, title]));
   const ids = [...screenIdByTitle.values()];
   const screens = [];
-  let bulma = false;
+  let css = 'none';
+  const shown = [];
   for (let i = 0; i < ids.length; i += SCREEN_BATCH) {
     const nodes = await api.post('/nodes/query', { ids: ids.slice(i, i + SCREEN_BATCH) });
     for (const node of nodes) {
@@ -52,13 +55,20 @@ export async function buildModel({ api, appTitle }) {
       const home = isHomeScreen(description);
       screens.push({ title, ...(route ? { route } : {}), ...(home ? { home: true } : {}) });
       const pages = Array.isArray(node.meta?.pages) ? node.meta.pages : [];
-      if (pages.some((html) => typeof html === 'string' && BULMA_CLASS.test(html))) bulma = true;
+      if (pages.some((html) => typeof html === 'string' && BULMA_CLASS.test(html))) css = 'bulma';
+      shown.push({ pages, ...screenCssOf(node, node.meta ?? {}) });
     }
   }
 
+  // The generator ships Bulma or its own skeleton.css; Bootstrap and Tailwind are added by the first slice's build skill.
+  const chosen = shown.some((s) => s.cssFrameworks.length) ? pageCss(shown) : null;
+  // Only one Bulma can be installed: the one most screens use (it comes last).
+  if (chosen) css = chosen.cssFrameworks.filter((id) => id === 'bulma' || id === 'bulma1').at(-1) ?? 'none';
+
   return {
     appTitle: appTitle || 'App',
-    css: bulma ? 'bulma' : 'none',
+    css,
+    ...(chosen?.stylesheets.length ? { stylesheets: chosen.stylesheets } : {}),
     timelines,
     slices: [...slicesById.values()].map((s) => ({
       title: s.title,

@@ -97,6 +97,20 @@ test('buildModel reads timelines, slices (deduped across timelines), screens and
   assert.deepEqual(model.timelines.map((t) => t.title), ['Orders', 'More Orders']);
 });
 
+test('buildModel takes the CSS the screens were given over a guess from their classes', async () => {
+  const model = (data) => buildModel({ api: {
+    get: async (path) => (path === '/chapters/bounds' ? { chapters: [{ title: 'Orders' }] } : { slices: [{ id: 's1', title: 'A', screens: [{ id: 'n1', title: 'P' }] }] }),
+    post: async () => [{ id: 'n1', node: { data }, meta: { pages: ['<div class="box columns"></div>'] } }],
+  } });
+  const custom = await model({ stylesheetUrls: ['https://a.io/brand.css'] });
+  assert.equal(custom.css, 'none');
+  assert.deepEqual(custom.stylesheets, ['https://a.io/brand.css']);
+  const bulma = await model({});
+  assert.equal(bulma.css, 'bulma');
+  assert.equal('stylesheets' in bulma, false);
+  assert.equal((await model({ cssFrameworks: ['bulma1'] })).css, 'bulma1');
+});
+
 test('the supabase generator writes the skeleton overlay from a model', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'scaffold-gen-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -108,8 +122,9 @@ test('the supabase generator writes the skeleton overlay from a model', (t) => {
   write('supabase/config.toml', 'project_id = "x"\nsite_url = "http://localhost:3000"\nadditional_redirect_urls = []\n');
   write('web/package.json', '{"dependencies":{},"scripts":{}}');
   write('web/src/lib/api.ts', '');
+  write('web/index.html', '<html>\n  <head>\n    <title>x</title>\n  </head>\n</html>\n');
   const model = {
-    appTitle: 'Shop', css: 'none',
+    appTitle: 'Shop', css: 'none', stylesheets: ['https://a.io/brand.css?a=1&b=2'],
     timelines: [{ title: 'Orders', x: 0, y: 0 }],
     slices: [
       { title: 'Place Order', sliceType: 'STATE_CHANGE', chapter: 'Orders', screens: ['Orders Page'] },
@@ -119,6 +134,9 @@ test('the supabase generator writes the skeleton overlay from a model', (t) => {
   };
   write('model.json', JSON.stringify(model));
   execFileSync(process.execPath, [supabase.generator, '--model', join(dir, 'model.json'), '--target', dir, '--api-port', '3100', '--web-port', '5273', '--db-port-prefix', '564'], { stdio: 'ignore' });
+  const generate = () => execFileSync(process.execPath, [supabase.generator, '--model', join(dir, 'model.json'), '--target', dir, '--api-port', '3100', '--web-port', '5273', '--db-port-prefix', '564'], { stdio: 'ignore' });
+  generate(); // a refresh adds no second link
+  assert.equal(readFileSync(join(dir, 'web/index.html'), 'utf8').split('<link rel="stylesheet" href="https://a.io/brand.css?a=1&amp;b=2" />').length, 2);
   const endpoints = readFileSync(join(dir, 'src/common/modeledEndpoints.ts'), 'utf8');
   assert.match(endpoints, /'POST placeorder'/);
   assert.match(endpoints, /'GET query\/orderlist-collection'/);

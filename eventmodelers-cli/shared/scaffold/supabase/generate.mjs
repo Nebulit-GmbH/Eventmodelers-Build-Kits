@@ -30,7 +30,7 @@ for (const p of ['package.json', 'server.ts', 'supabase/config.toml', 'web/packa
 }
 
 const model = JSON.parse(readFileSync(args.model, 'utf8'));
-const css = ['bulma', 'none'].includes(model.css) ? model.css : 'none';
+const css = ['bulma', 'bulma1', 'none'].includes(model.css) ? model.css : 'none';
 const appTitle = model.appTitle || model.boardName || 'App';
 
 // ---------- names (kit conventions) ----------
@@ -120,7 +120,7 @@ const tokens = {
     __API_PORT__: String(apiPort),
     __WEB_PORT__: String(webPort),
     __DB_PORT__: `${dbPrefix}22`,
-    __CSS_IMPORT__: css === 'bulma' ? `import 'bulma/css/bulma.min.css'` : `import './app/skeleton.css'`,
+    __CSS_IMPORT__: css === 'bulma' ? `import 'bulma/css/bulma.min.css'` : css === 'bulma1' ? `import 'bulma/css/versions/bulma-no-dark-mode.min.css'` : `import './app/skeleton.css'`,
 };
 const fill = (text) => Object.entries(tokens).reduce((t, [k, v]) => t.split(k).join(v), text);
 
@@ -223,15 +223,20 @@ write('tsconfig.json', JSON.stringify(tsconfig, null, 2) + '\n');
 
 const webPkgFile = join(target, 'web/package.json');
 const webPkg = JSON.parse(readFileSync(webPkgFile, 'utf8'));
-// bulma is pinned to 0.9.4, the version the board's HTML screens render with — 1.x spaces titles/subtitles differently, and the
+// bulma is pinned to 0.9.4 (or 1.0.4, light only, for screens that chose "Bulma 1"), the version the board's HTML screens render with — 1.x spaces titles/subtitles differently, and the
 // build skills must never add a second (CDN) copy next to this one.
-webPkg.dependencies = {...webPkg.dependencies, 'react-router-dom': '^7.18.4', ...(css === 'bulma' ? {bulma: '0.9.4'} : {})};
+webPkg.dependencies = {...webPkg.dependencies, 'react-router-dom': '^7.18.4', ...(css === 'bulma' ? {bulma: '0.9.4'} : css === 'bulma1' ? {bulma: '1.0.4'} : {})};
 webPkg.scripts = {...webPkg.scripts, dev: `vite --port ${webPort} --strictPort`};
 write('web/package.json', JSON.stringify(webPkg, null, 2) + '\n');
 
 const indexHtml = join(target, 'web/index.html');
 if (existsSync(indexHtml)) {
-    const html = readFileSync(indexHtml, 'utf8').replace(/<title>.*<\/title>/, `<title>${appTitle.replace(/[<>&]/g, '')}</title>`);
+    let html = readFileSync(indexHtml, 'utf8').replace(/<title>.*<\/title>/, `<title>${appTitle.replace(/[<>&]/g, '')}</title>`);
+    // The stylesheets the board's screens load ("Custom" in the HTML editor), in their order; one that is linked already stays as it is.
+    const links = (model.stylesheets ?? [])
+        .map((url) => `<link rel="stylesheet" href="${url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" />`)
+        .filter((link) => !html.includes(link));
+    if (links.length) html = html.replace('</head>', () => `${links.map((l) => `  ${l}\n  `).join('')}</head>`);
     write('web/index.html', html);
 }
 

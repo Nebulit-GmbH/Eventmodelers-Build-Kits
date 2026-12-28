@@ -90,10 +90,10 @@ not attempt to build it, flag it via `request-feedback` instead.
     files; no router, no new dependency. Later slices never touch `src/App.tsx`. See
     `build-state-change` Step 8 / `build-state-view` Step 7.
 11. **Every slice loads its screen's styles.** The mockup's classes are meaningless without the CSS
-    framework the board renders them with. Each slice detects it (`cssFrameworks`, else the classes
-    in `meta.pages`; none → Vite's default stays as is), makes sure `index.html` loads it, and neutralises the Vite demo
+    the board renders them with. Each slice detects it (`cssFrameworks`: a framework id, `stylesheetUrls`: the user's own
+    stylesheets, else the classes in `meta.pages`; none → Vite's default stays as is), makes sure `index.html` loads it, and neutralises the Vite demo
     `src/index.css` if it's still there — automatically, idempotently, so an existing project heals
-    on its next build. Never hand-write CSS to imitate a framework. See `build-state-change` Step 7 /
+    on its next build. Never hand-write CSS to imitate a framework or a custom stylesheet. See `build-state-change` Step 7 /
     `build-state-view` Step 6.
 
 12. **The layout is its own slice, with one owner.** A layout slice (a screen, no commands/read models/

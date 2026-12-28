@@ -22,6 +22,8 @@ curl -s -X POST "$BASE_URL/api/org/$ORG_ID/boards/$BOARD_ID/html-screens/$NODE_I
   -d '{"pages": ["<div>...</div>", "<div>...</div>"]}'
 ```
 
+If the screen has page URLs (`meta.pageUrls`), add them, one entry per page: `{"pages": ["<div>...</div>", ""], "pageUrls": ["", "https://example.com/orders"]}`. Left out, the call returns `400 HTML_SCREEN_PAGE_URLS_REQUIRED` with the stored ones in `context.pageUrls`; a page with both HTML and a URL returns `400 HTML_SCREEN_PAGE_URLS_INVALID`.
+
 ## Step 4 — Creating a new node
 
 ```bash

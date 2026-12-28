@@ -156,6 +156,31 @@ With `place` the copy inherits the original's element type and title, so a trans
 
 ---
 
+### Screen CSS (`node.data.cssFrameworks`, `node.data.stylesheetUrls`) — which stylesheets an `HTML_SCREEN` loads
+
+The classes in `meta.pages` only mean something with the CSS the screen loads. The full node from `get_node` / `get_nodes` / `/nodes/query` (no `projection`) carries it on the **node**, not in `meta`; `slice.json` `screens[]` does not. It applies to all pages of the screen.
+
+`cssFrameworks`, at most one framework:
+
+- absent, and no `stylesheetUrls` → never chosen: **Bulma 0.9.4**
+- `["bulma"]`, `["bulma1"]`, `["bootstrap"]`, `["tailwind"]` → that framework (Bulma 0.9.4, Bulma 1.0.4, Bootstrap 5.3.3, Tailwind 3.4.16)
+- `[]`, or absent with `stylesheetUrls` → no framework
+
+`stylesheetUrls`: `["https://…/brand.css", …]` → the user's **own stylesheets**, loaded in this order, after the framework if there is one.
+
+Whoever renders or rebuilds a screen (a component, a prototype, another screen of the same app) loads the same CSS and writes classes for it — never a framework's classes on a screen that has only custom stylesheets.
+
+`create_screen` sets it with `cssFrameworks` and `stylesheetUrls` (giving either one replaces the whole choice; a URL in `cssFrameworks` or a second framework is refused with `SCREEN_CSS_INVALID`), or takes it from a **screen template** with `templateId`.
+
+### Screen templates — HTML screens stored for reuse
+
+A template keeps a screen's pages, page URLs, CSS and display settings (no marks, no comments). It is offered on every board of the organization, or on one board only (`board_id` set). One template per organization and one per board can be the **default**: every *new* HTML screen starts from it, the board's own default first. Existing screens never change.
+
+- MCP: `list_screen_templates { boardId, id? }` — the overview, or with `id` one template in full. Read-only for agents: people store, delete and mark templates in the HTML editor.
+- REST, for a signed-in person (Bearer JWT, not `x-token`): `GET /api/org/:orgId/screen-templates?boardId=`, `POST …/screen-templates` `{id, name, template: {pages, cssFrameworks?, stylesheetUrls?, …}, boardId?}`, `PUT …/screen-templates/:id` `{name, template}` (overwrite), `PUT …/screen-templates/:id/default` `{isDefault}`, `DELETE …/screen-templates/:id`.
+
+---
+
 ### Screen bubbles (`node.data.screenBubbles`) — read them
 
 A person can pin comments to a screen as numbered speech bubbles ("this button is disabled until…", "show the total in red", "hide for guests"). They are the **author's own instructions for that spot** and often carry rules the model does not — so every agent that reads a `SCREEN` / `HTML_SCREEN` node reads them too.
