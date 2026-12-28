@@ -31,7 +31,7 @@ interface NodeChangeEvent {
   node?: {
     id: string
     data: {
-      backgroundColor?: string
+      backgroundColor?: string  // HTML_SCREEN: stored as meta.backgroundColor — read it there
       title?: string
       url?: string
       linkedTo?: string            // rendering mirror only — meta.linkedTo (below) is authoritative
@@ -171,6 +171,8 @@ The classes in `meta.pages` only mean something with the CSS the screen loads. T
 Whoever renders or rebuilds a screen (a component, a prototype, another screen of the same app) loads the same CSS and writes classes for it — never a framework's classes on a screen that has only custom stylesheets.
 
 `create_screen` sets it with `cssFrameworks` and `stylesheetUrls` (giving either one replaces the whole choice; a URL in `cssFrameworks` or a second framework is refused with `SCREEN_CSS_INVALID`), or takes it from a **screen template** with `templateId`.
+
+The same rules hold for `node.data` on `POST .../nodes/events` and for `nodes.actor.data` on `POST .../slices`: `400 SCREEN_CSS_INVALID`. There, `node:changed` replaces only the list you send.
 
 ### Screen templates — HTML screens stored for reuse
 
