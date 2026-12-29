@@ -103,6 +103,18 @@ const dataOf = (step) => Object.fromEntries((step.fields || []).filter((f) => f.
 const nameOf = (step) => String(step.title || '').replace(/\s+/g, '');
 const eventOf = (step) => ({ type: nameOf(step), data: dataOf(step) });
 
+/**
+ * The rows a "then the read model shows …" scenario expects: its example table, or, without one, the single row
+ * written as field examples on the read model in `then`. `expectEmptyList` always means no rows.
+ */
+function expectedRows(scenario, then) {
+  if (scenario.expectEmptyList) return [];
+  const rows = Array.isArray(scenario.examples) ? scenario.examples : [];
+  if (rows.length) return rows.map((r) => (r && typeof r === 'object' ? Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typed(v)])) : r));
+  const row = dataOf(then.find((x) => kindOf(x) === 'READMODEL') || {});
+  return Object.keys(row).length ? [row] : [];
+}
+
 /** The slice's specs: every GWT scenario and storyline as a spec entry (SKILL.md Step 4 table). `needs` lists what only a person/agent can add. */
 export function specsOf(slice, specSlice) {
   const specs = [];
@@ -117,7 +129,7 @@ export function specsOf(slice, specSlice) {
     const cmds = then.filter((x) => kindOf(x) === 'COMMAND');
     if (when && err) specs.push({ title: s.title, kind: 'command', given, when: { type: nameOf(when), data: dataOf(when) }, error: err.description || err.title });
     else if (when) specs.push({ title: s.title, kind: 'command', given, when: { type: nameOf(when), data: dataOf(when) }, then: then.filter((x) => kindOf(x) === 'EVENT').map(eventOf) });
-    else if (rm) specs.push({ title: s.title, kind: 'readmodel', readModel: nameOf(rm), given, expect: s.expectEmptyList ? [] : Array.isArray(s.examples) ? s.examples.map((r) => (r && typeof r === 'object' ? Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typed(v)])) : r)) : [] });
+    else if (rm) specs.push({ title: s.title, kind: 'readmodel', readModel: nameOf(rm), given, expect: expectedRows(s, then) });
     else if (cmds.length && automation) specs.push({ title: s.title, kind: 'automation', automation: String(automation.title).replace(/\s+/g, ''), given, expectCommands: cmds.map((c) => ({ type: nameOf(c), data: dataOf(c) })) });
     else needs.push(`scenario "${s.title}" has no shape the generator knows — write its spec by hand`);
   }

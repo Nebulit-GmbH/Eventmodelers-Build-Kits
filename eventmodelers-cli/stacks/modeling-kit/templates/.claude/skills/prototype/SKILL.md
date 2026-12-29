@@ -115,7 +115,7 @@ Write each flagged slice's logic before its UI. Names are the board's titles wit
 |---|---|
 | `when` COMMAND, `then` events | `kind: 'command'`, `given`, `when`, `then` |
 | `then` `SPEC_ERROR` | `kind: 'command'`, `error: '<description>'`, no `then` |
-| `then` READMODEL | `kind: 'readmodel'`, `readModel`, `given`, `expect` (`[]` when `expectEmptyList`) |
+| `then` READMODEL | `kind: 'readmodel'`, `readModel`, `given`, `expect` (the example table; without one, the single row of field examples on the `then` READMODEL; `[]` when `expectEmptyList`) |
 | todo list with the automation's command expected | `kind: 'automation'`, `automation`, `given`, `expectCommands` |
 | storyline | walk the beats, accumulating EVENT beats as `given`; a COMMAND beat with its events → a `command` spec, a READMODEL beat with examples → a `readmodel` spec |
 
