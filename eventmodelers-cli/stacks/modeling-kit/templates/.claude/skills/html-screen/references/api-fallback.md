@@ -24,7 +24,7 @@ curl -s -X POST "$BASE_URL/api/org/$ORG_ID/boards/$BOARD_ID/html-screens/$NODE_I
 
 If the screen has page URLs (`meta.pageUrls`), add them, one entry per page: `{"pages": ["<div>...</div>", ""], "pageUrls": ["", "https://example.com/orders"]}`. Left out, the call returns `400 HTML_SCREEN_PAGE_URLS_REQUIRED` with the stored ones in `context.pageUrls`; a page with both HTML and a URL returns `400 HTML_SCREEN_PAGE_URLS_INVALID`.
 
-To change the CSS, add `cssFrameworks` and/or `stylesheetUrls` (either one replaces the whole choice), with `pages` or without: `{"cssFrameworks": ["tailwind"], "stylesheetUrls": ["https://example.com/brand.css"]}`. Without them the CSS stays; `400 SCREEN_CSS_INVALID` for a value a screen can't load. The create call below takes the same two fields.
+To change the CSS, add `cssFrameworks` and/or `stylesheetUrls` (either one replaces the whole choice), with `pages` or without: `{"cssFrameworks": ["tailwind"], "stylesheetUrls": ["https://example.com/brand.css"]}`. Without them the CSS stays (a still empty screen without a CSS choice loads the default screen template's); `400 SCREEN_CSS_INVALID` for a value a screen can't load. The create call below takes the same two fields.
 
 ## Step 4 — Creating a new node
 
