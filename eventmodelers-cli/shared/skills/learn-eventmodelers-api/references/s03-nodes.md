@@ -174,12 +174,12 @@ Whoever renders or rebuilds a screen (a component, a prototype, another screen o
 
 The same rules hold for `node.data` on `POST .../nodes/events` and for `nodes.actor.data` on `POST .../slices`: `400 SCREEN_CSS_INVALID`. There, `node:changed` replaces only the list you send.
 
-### Screen templates — HTML screens stored for reuse
+### Screen templates — a screen's CSS stored for reuse
 
-A template keeps a screen's pages, page URLs, CSS and display settings (no marks, no comments). It is offered on every board of the organization, or on one board only (`board_id` set). One template per organization and one per board can be the **default**: every *new* HTML screen starts from it, the board's own default first. Existing screens never change.
+A template is only CSS: `cssFrameworks` and `stylesheetUrls`. Pages, background, orientation and everything else belong to the screen. It is offered on every board of the organization, or on one board only (`board_id` set). One template per organization and one per board can be the **default**: every *new* HTML screen without a CSS choice loads its CSS, the board's own default first. A screen made in the app takes it when it is first opened in the HTML editor. Existing screens never change.
 
-- MCP: `list_screen_templates { boardId, id? }` — the overview, or with `id` one template in full. Read-only for agents: people store, delete and mark templates in the HTML editor.
-- REST, for a signed-in person (Bearer JWT, not `x-token`): `GET /api/org/:orgId/screen-templates?boardId=`, `POST …/screen-templates` `{id, name, template: {pages, cssFrameworks?, stylesheetUrls?, …}, boardId?}`, `PUT …/screen-templates/:id` `{name, template}` (overwrite), `PUT …/screen-templates/:id/default` `{isDefault}`, `DELETE …/screen-templates/:id`.
+- MCP: `list_screen_templates { boardId }`. `create_screen` with `templateId` loads its CSS and still needs your `pages`. `render_screen` takes `templateId`, too. Read-only for agents: people store, delete and mark templates in the HTML editor.
+- REST, for a signed-in person (Bearer JWT, not `x-token`): `GET /api/org/:orgId/screen-templates?boardId=`, `POST …/screen-templates` `{id, name, template: {cssFrameworks?, stylesheetUrls?}, boardId?}`, `PUT …/screen-templates/:id` `{name, template}` (overwrite), `PUT …/screen-templates/:id/default` `{isDefault}`, `DELETE …/screen-templates/:id`.
 
 ---
 
