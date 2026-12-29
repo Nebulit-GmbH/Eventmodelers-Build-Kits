@@ -74,7 +74,7 @@ Guidelines:
   - **Custom stylesheets** (`stylesheetUrls`, `https://…` URLs) — the user's own CSS, loaded in that order, after the framework if `cssFrameworks` names one. Without a framework, write only classes of these stylesheets. Reuse the classes the existing pages use; fetch the stylesheet to see what else it offers instead of guessing names.
   - **None** — the page is unstyled apart from the browser defaults, so use inline styles for everything.
 
-  When a screen already exists (Step 2), keep using whichever framework its existing pages use — read `cssFrameworks` and `stylesheetUrls` from the node's data (`node.data`) if they are returned, otherwise infer it from the classes in `meta.pages`. Don't switch frameworks while editing; changing it is the user's choice in the editor. 
+  When a screen already exists (Step 2), keep using whichever framework its existing pages use — read `cssFrameworks` and `stylesheetUrls` from the node's data (`node.data`) if they are returned, otherwise infer it from the classes in `meta.pages`. Don't switch frameworks on your own while editing; do it when the user asks (Step 4, "Changing the CSS").
 
   **For a new screen, decide the CSS in this order** and stop at the first that applies:
   1. The user named a framework, a stylesheet URL or a template.
@@ -82,7 +82,7 @@ Guidelines:
   3. **Match the board**: load one or two existing HTML screens of the same chapter (else of the board) and use their `cssFrameworks` and `stylesheetUrls`, so all screens of one app look alike.
   4. Bulma 0.9.4.
 
-  Then pass it on `create_screen` (Step 4), together with your `pages`: `"templateId": "<id>"` takes over the template's CSS and display settings, `"stylesheetUrls": ["https://example.com/brand.css"]` and/or `"cssFrameworks": ["bulma1"]` (at most one framework) set it directly. Giving either one replaces all of the template's CSS, so send both to have both. `templateId` without `pages` copies the template's pages as they are (not possible when its `pageCount` is 0: then it is only about stylesheets and settings). With none of them, the server uses the CSS of the default template, else Bulma. `render_screen` never changes the CSS.
+  Then pass it on `create_screen` (Step 4), together with your `pages`: `"templateId": "<id>"` takes over the template's CSS and display settings, `"stylesheetUrls": ["https://example.com/brand.css"]` and/or `"cssFrameworks": ["bulma1"]` (at most one framework) set it directly. Giving either one replaces all of the template's CSS, so send both to have both. `templateId` without `pages` copies the template's pages as they are (not possible when its `pageCount` is 0: then it is only about stylesheets and settings). With none of them, the server uses the CSS of the default template, else Bulma. `render_screen` keeps a screen's CSS unless you send one of the three.
 
   **Older server** — `list_screen_templates` doesn't exist and `create_screen` lists no `cssFrameworks`: skip 2 (own stylesheets are not possible there), and set any framework other than Bulma in one more call right after Step 4. Read the node with `get_node` and send its **whole** `node` object back with only `data.cssFrameworks` added, as a `node:changed` through `submit_node_events` (`changedAttributes: ["node.data.cssFrameworks"]`) — a partial `node` loses the screen's `position`.
 
@@ -156,6 +156,8 @@ mcp__eventmodelers__render_screen {
 ```
 
 **Pages that show a URL** — a page is either HTML or a URL (an embedded website), never both. If `meta.pageUrls` of the loaded node has any entry that isn't empty, send `pageUrls` too, one entry per page: the URL for a page that shows one (its entry in `pages` is then `""`), `""` for a page with HTML. When you remove, insert or move a page, change both arrays alike. Keep the URLs of pages you weren't asked to change, even if old HTML is still stored behind them. Without `pageUrls` the call is refused with `HTML_SCREEN_PAGE_URLS_REQUIRED`, and the message lists the stored URLs. If the tool has no `pageUrls` (older server), leave it out.
+
+**Changing the CSS** — only when the user asks for it. `render_screen` takes `cssFrameworks`, `stylesheetUrls` or `templateId` as `create_screen` does; giving `cssFrameworks` or `stylesheetUrls` replaces the whole choice, so send both to have both. To add a stylesheet, send the stored lists plus the new URL. Leave `pages` out when the markup already fits the new CSS; when the framework changes, send all pages rewritten for its classes in the same call. If the tool lists no `cssFrameworks` (older server), use the `node:changed` call from Step 3's "Older server".
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Step 4 — Updating an existing node".
 
