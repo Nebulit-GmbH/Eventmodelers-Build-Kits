@@ -39,6 +39,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY cli.js ./
 COPY lib ./lib
+COPY extensions ./extensions
 COPY shared ./shared
 COPY stacks ./stacks
 RUN npm link
