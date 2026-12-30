@@ -271,6 +271,7 @@ npx @eventmodelers/cli export --type json --all     # pull every context into <k
 npx @eventmodelers/cli init --prototype             # a local clickable prototype in a folder of its own (`--empty` for a one-slice "Hello World", no board needed) — see "Local prototype"
 npx @eventmodelers/cli run --prototype              # serve that prototype and run its agent loop
 npx @eventmodelers/cli init --stack <name> --hooks  # also install the slice commit-scope guard (see "Commit-scope guard")
+npx @eventmodelers/cli init --stack <name> --project-name "My Shop"  # name the project instead of keeping the stack's placeholder names (see Project name)
 npx @eventmodelers/cli init --git <url> [--branch <name>]  # install a community/custom build kit from a git repo
 npx @eventmodelers/cli events [--verbose|--prune]   # decode the event log (see Reading the event log)
 npx @eventmodelers/cli replay <id>                  # put a prompt from the event log back on the board's queue
@@ -1080,6 +1081,25 @@ npx @eventmodelers/cli uninstall                    # remove the one installed k
 npx @eventmodelers/cli uninstall --build-kit         # remove .build-kit/ specifically
 npx @eventmodelers/cli uninstall --modeling-kit      # remove .agent-modeling-kit/ specifically
 ```
+
+### Project name
+
+The built-in stacks ship with placeholder names (`project` in the Node and Supabase stacks, `quickstart` in the Java ones). `--project-name` replaces them during the install:
+
+```bash
+npx @eventmodelers/cli init --stack axon --project-name "My Shop"
+```
+
+| Where | Becomes |
+|---|---|
+| `package.json` name, Maven `artifactId`, `spring.application.name`, Supabase `project_id` | `my-shop` |
+| Java package and `groupId` (last part only, e.g. `io.axoniq.quickstart`), database name, user and password | `io.axoniq.myshop`, `myshop` |
+| `QuickstartApplication` | `MyShopApplication` |
+| README and page titles, Maven `name` | `My Shop` |
+
+The build agent takes the Java package from the application class, so new slices land in the renamed package. Without `--project-name` the placeholders stay. The name must start with a letter and may contain letters, digits, spaces, `.`, `_` and `-`.
+
+A few limits: a `--git` stack's names are unknown to the CLI, so the option is refused there, as it is with `--modeling`, `--build-kit`, `--prototype` and `--vibe-coding`, which install no named project. `react`, `classic` and `rattle-verified` ship no placeholder name; `init` says so and installs them as usual. With `--global` the shared skills are not changed; this matters only for `opencqrs`, whose `build-state-change` skill keeps showing `quickstart.` as the event type prefix.
 
 ### Adding a stack
 

@@ -24,6 +24,7 @@ import { registerPrototype, initPrototype } from './extensions/prototype/index.j
 import { registerVibe, initVibe, uninstallVibe } from './extensions/vibe/index.js';
 import { SCAFFOLD_TYPES, invocation, scaffoldTypeNames, missingPrerequisites, runScaffold, reinitKits, builtInTemplates, initTemplates } from './lib/scaffold.js';
 import { supervise } from './lib/supervise.js';
+import { projectNames, renamedCopy } from './lib/project-name.js';
 import { findBuildKitDirs } from './lib/build-kits.js';
 import { buildModel } from './lib/scaffold-model.js';
 import { createModelingLocalAiRunner } from './lib/modeling-local-ai.js';
@@ -1115,6 +1116,7 @@ async function installStack(stackKey, stackCfg, options = {}) {
     // missing a bugfix another stack's copy had).
     const sharedSkills = join(__dirname, 'shared', 'skills');
     const isModelingKit = stackKey === MODELING_KIT.key;
+    const names = options.projectName ? projectNames(options.projectName) : null;
 
     if (isPrototypeFolder(targetDir)) {
       console.error(`❌ ${targetDir} is a prototype folder (\`init --prototype\`). A prototype lives in a folder of its own — install the kit in another directory.`);
@@ -1146,7 +1148,10 @@ async function installStack(stackKey, stackCfg, options = {}) {
       // Shared skills first, the stack's own templates last — so a build kit can override
       // a shared skill (e.g. `ui-contract`) just by shipping a skill of the same name.
       copyDirContents(sharedSkills, join(targetDir, '.claude', 'skills'));
-      copyDirContents(join(templatesSource, '.claude'), join(targetDir, '.claude'));
+      // Not for --global above: those skills are shared with every other project.
+      const claudeSrc = names && existsSync(join(templatesSource, '.claude')) ? renamedCopy(join(templatesSource, '.claude'), names) : null;
+      copyDirContents(claudeSrc?.dir || join(templatesSource, '.claude'), join(targetDir, '.claude'));
+      claudeSrc?.remove();
       claudeExtras = existsSync(join(templatesSource, '.claude'))
         ? readdirSync(join(templatesSource, '.claude')).filter((f) => f !== 'skills')
         : [];
@@ -1164,6 +1169,7 @@ async function installStack(stackKey, stackCfg, options = {}) {
     // copy must never let it slip through to root and clobber the shared router there.
     const stackRootClaudeSrc = join(rootSrc, 'CLAUDE.md');
     const stackShipsOwnRootClaude = existsSync(stackRootClaudeSrc);
+    let named = false;
     if (!options.skipRootScaffold && existsSync(rootSrc)) {
       console.log('📦 Installing project files...');
       // .gitignore is the one file every stack's root/ ships that can collide with
@@ -1176,7 +1182,10 @@ async function installStack(stackKey, stackCfg, options = {}) {
       // .githooks/ (the slice commit-scope guard) is opt-in via `init --hooks` — skipped
       // here and handled explicitly below so a plain `init` never silently changes the
       // project's git hook wiring.
-      copyDirContents(rootSrc, targetDir, { skip: ['CLAUDE.md', '.githooks'] });
+      const renamedRoot = names ? renamedCopy(rootSrc, names) : null;
+      copyDirContents(renamedRoot?.dir || rootSrc, targetDir, { skip: ['CLAUDE.md', '.githooks'] });
+      renamedRoot?.remove();
+      named = !!renamedRoot?.changed;
       if (priorGitignore !== null && existsSync(gitignoreDest)) {
         const incoming = readFileSync(gitignoreDest, 'utf-8');
         const merged = mergeGitignoreLines(priorGitignore, incoming);
@@ -1186,6 +1195,8 @@ async function installStack(stackKey, stackCfg, options = {}) {
         }
       }
     }
+
+    if (names) console.log(named ? `  ✓ Named the project "${names.display}"` : `  ℹ️  --project-name changed nothing: the ${stackKey} stack ships no placeholder name`);
 
     // A modeling-kit + build-kit combo in the same project is supported
     // (they share one config.json — see ensureAgentId) but each kit's own instructions
@@ -3987,6 +3998,7 @@ credentialFlags(program
   .addOption(new Option('--hook <command>').hideHelp())
   .option('--build-kit', 'Install a blank build-kit scaffold (.build-kit/ + .claude/skills/build-*/SKILL.md placeholders, all TODO-marked) for a stack not built into this CLI yet — no fixed backend. Mutually exclusive with --stack/--modeling.')
   .option('--hooks', 'Install the slice commit-scope guard (.githooks/pre-commit, running .build-kit/lib/check-commit-scope.cjs) and wire it up via `git config core.hooksPath .githooks` — only meaningful with --stack (build-kit stacks). Off by default.')
+  .option('--project-name <name>', 'Name the project: replaces the placeholder names a built-in stack ships ("project", "quickstart") in package.json/pom.xml, the Java package and application class, database and page titles. Without it the placeholders stay. Built-in stacks only.')
   .option('--demo', 'Install a ready-made demo model into the kit\'s .slices/ — the "Understanding Eventsourcing" context (16 shopping-cart slices covering every slice type), in exactly the shape `fetch` writes, so the build skills and the agent loop have something real to work on before this project is connected to a board. Skipped if .slices/ already holds fetched slices. Off by default.')
   .option('--global', 'Install skills into ~/.claude/skills/ instead of the project — available in every project')
   .option('--prototype', 'Install the local prototype skills (local-prototype, local-prototype-model, local-prototype-build, local-prototype-control, connect) and ask for the board credentials — then run `claude` and /local-prototype. See extensions/prototype/README.md')
@@ -3998,6 +4010,8 @@ credentialFlags(program
   .action(async (opts, command) => {
     const globalOpts = command.optsWithGlobals();
     if (opts.empty && !opts.prototype) { console.error('❌ --empty goes with --prototype: `eventmodelers init --prototype --empty`.'); process.exit(1); }
+    if (opts.projectName !== undefined && (opts.prototype || opts.vibeCoding || opts.modeling || opts.buildKit || opts.git)) { console.error('❌ --project-name only applies to the built-in stacks (--stack <name>).'); process.exit(1); }
+    if (opts.projectName !== undefined && !projectNames(opts.projectName)) { console.error('❌ --project-name must start with a letter and contain only letters, digits, spaces, ".", "_" and "-".'); process.exit(1); }
     if (opts.vibeCoding) return initVibe();
     if (opts.prototype) return initPrototype({ loadEffectiveConfig, findInstalledKitDir, configureCredentials, prompt, registerMcp: (dir, cfg) => { ensureMcpRegistered(dir, cfg.baseUrl || DEFAULT_BASE_URL); ensureEnvToken(dir, cfg.token); ensureMcpEnabled(dir); } }, { config: globalOpts.config, print: globalOpts.print, force: opts.force, empty: opts.empty });
 
@@ -4070,6 +4084,7 @@ credentialFlags(program
       force: opts.force,
       credentialOverrides: { ...credentialOverridesFromOpts(opts), ...identityOverridesFromOpts(opts) },
         demo: opts.demo,
+      projectName: opts.projectName,
       hooks: opts.hooks,
     });
   });
