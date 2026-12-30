@@ -13,6 +13,8 @@ Any `node:created` event carrying a `chapterId` plus `cellId`/`cellName` (i.e. p
 
 A `node:deleted` event cascades: if the deleted node is a chapter (timeline), every node placed in one of its cells and any node parented to it (e.g. a SLICE_BORDER spanning one of its columns) is deleted too, along with all their edges.
 
+**A linked copy is read-only except for its example data.** On a COMMAND, EVENT or READMODEL with `meta.linkedTo`, changing the title, description, fields or other content is refused with `400 LINKED_COPY_READ_ONLY` (`context: {nodeId, originalId, attributes}`), and the whole batch is rolled back. Edit `originalId` instead. Still allowed: `example` values (send the complete `fields`, nothing else changed), values equal to the original's (this is how you refresh an outdated copy — original first, copy second, in one batch), and moving, deleting or unlinking (`linkedTo: null`). Screens and automations can only be linked on the canvas; the API does not protect those. A linked HTML_SCREEN has its own `pages`, marks and background (nothing syncs them); a linked SCREEN shows its original's picture, so a picture sent to the copy is stored but never shown — send it to the original. A `node:sync` that leaves `linkedTo` out keeps the link. A link to an element of another type is refused with `400 LINK_TYPE_MISMATCH`, a link to an element that is itself a copy with `400 LINK_SOURCE_ALREADY_LINKED`, and linking an element that has copies of its own with `400 LINK_TARGET_HAS_COPIES` (link those copies to the new original first; one batch in that order works).
+
 **Request body**: `NodeChangeEvent[]`
 
 Every event carries its own `id` — **required**, a fresh uuid per event and never the node id. An event without one is rejected (`400`, invalid event shape). It keys the response's `hashes` map, and it is what makes a resubmit safe: the board-event insert ignores a conflicting id, so the same batch sent twice writes one history row per event rather than two.
@@ -132,7 +134,7 @@ Create a single type-checked directed edge between two existing nodes — the RE
 ---
 
 ### POST `/api/org/:orgId/boards/:boardId/nodes/:nodeId/link`
-Turn a node into a linked copy of `:nodeId` — the REST fallback for `link_element`. The copy receives a full copy of `:nodeId`'s meta (a replacement, not a merge) plus `meta.linkedTo`. COMMAND/EVENT/READMODEL only; `:nodeId` must not itself already be a linked copy.
+Turn a node into a linked copy of `:nodeId` — the REST fallback for `link_element`. The copy receives a full copy of `:nodeId`'s meta (a replacement, not a merge) plus `meta.linkedTo`, and is read-only from then on except for its example data (see `nodes/events` above). Linking an existing copy again refreshes it, but also replaces its own examples. COMMAND/EVENT/READMODEL only; `:nodeId` must not itself already be a linked copy.
 
 **Request body** — exactly one of the two:
 ```typescript
@@ -152,7 +154,7 @@ Turn a node into a linked copy of `:nodeId` — the REST fallback for `link_elem
 
 With `place` the copy inherits the original's element type and title, so a translation or automation chain no longer needs a `node:created` call before this one.
 
-**Response**: `200` — `{ nodeId, linkedTo, type }`, plus `placed: { nodeId, cellName, columnIndex }` when `place` was used · `400` — neither or both of `targetNodeId`/`place`, type mismatch, self-link, unsupported element type, or the original is itself a linked copy · `404` — the original or `targetNodeId` doesn't exist
+**Response**: `200` — `{ nodeId, linkedTo, type }`, plus `placed: { nodeId, cellName, columnIndex }` when `place` was used · `400` — neither or both of `targetNodeId`/`place`, type mismatch, self-link, unsupported element type, the original is itself a linked copy, or `targetNodeId` has linked copies of its own (`LINK_TARGET_HAS_COPIES`, `context: {nodeId, copyIds}` — link those to the original first) · `404` — the original or `targetNodeId` doesn't exist
 
 ---
 

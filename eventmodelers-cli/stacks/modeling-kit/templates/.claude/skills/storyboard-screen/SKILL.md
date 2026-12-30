@@ -28,6 +28,8 @@ From `$ARGUMENTS`, extract:
 
 If `nodeId` is missing, ask for it before doing anything. `BOARD_ID` and `BASE_URL` come from the `connect` skill.
 
+**Linked copy?** If the SCREEN has `meta.linkedTo` (or `node.data.linkedTo`), the board shows its original's picture, never its own. Sketch on the original instead — the node `linkedTo` names; if it is a board link, take the id after `moveToWidget=` — and say so in the report. A sketch on the copy succeeds but nobody sees it.
+
 ## Step 2 — If updating an existing screen, load its current description first
 
 If `nodeId` refers to a screen that has already been rendered (i.e. this is an adjustment/tweak, not a brand-new screen), **do not design from scratch**. First load the existing sketch description so the edit preserves the rest of the layout.

@@ -13,6 +13,8 @@ You are adding or improving example data on an eventmodelers element. You find t
 
 > **Fast path:** when the request names the elements and just asks to fix/add examples on them, read only those nodes (`get_nodes { nodeIds, projection: "fields" }`), write all values in one `submit_node_events`, verify once. Don't walk whole chains, load `eventmodeling-core-rules`, or re-run `connect` when already connected. Use linked elements (Step 3) only for the values needed to stay consistent.
 
+> **Linked copies:** example data is the one thing you may set on a linked copy (`meta.linkedTo`), e.g. to show its state at that point of the timeline. Send the copy's own `fields` back complete and change nothing but `example`; anything else is refused with `LINKED_COPY_READ_ONLY`. If the copy lacks a field, add it to the original first (the error's `originalId`), then send the original's `fields` to the copy with the examples filled in.
+
 ---
 
 ## Step 1 — Parse arguments

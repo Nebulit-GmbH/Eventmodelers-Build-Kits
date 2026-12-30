@@ -165,6 +165,8 @@ mcp__eventmodelers__submit_node_events {
 }
 ```
 
+**Linked copies in the chain** — a copy (`meta.linkedTo`; `get_attribute_chain` returns it as `linkedTo` on the node) is read-only except for its examples. Change its **original** and refresh the copy in the same batch: first the event for the original, then one for the copy with the original's new `fields`, keeping the copy's own `example` values. The order matters: events apply in sequence, and a copy is only accepted once it matches its original. If the batch fails with `LINKED_COPY_READ_ONLY`, nothing was written: read the `originalId` it names, add that event before the copy's, and resend with fresh event ids.
+
 Nodes that are skipped (field already exists / field not found) simply contribute no event — don't send a no-op change for them.
 
 **Fallback (no MCP):** see `references/api-fallback.md` — "Step 4 — Apply the Change to Each Node in the Chain". The REST endpoint takes the same `NodeChangeEvent[]` body, so it batches identically — one POST, not one per node.
